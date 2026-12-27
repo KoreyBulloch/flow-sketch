@@ -101,7 +101,17 @@
   function leave() {
     if (!sketchId) return;
     commit();
-    if (fresh) lib.remove(sketchId);
+    if (lib.disposable({ ...doc, fresh })) lib.remove(sketchId);
+  }
+  /** An unused sketch gives up its number once the plain name is free again. */
+  function renumber() {
+    if (!lib.disposable({ ...doc, fresh })) return;
+    const title = lib.uniqueTitle(doc.title.replace(/ \d+$/, ''));
+    if (title === doc.title) return;
+    doc.title = $('#title').value = title;
+    history[cursor] = JSON.stringify(doc);
+    save();
+    updateButtons();
   }
   function addSketch(next, isFresh) {
     leave();
@@ -117,6 +127,7 @@
     if (id !== sketchId) leave();
     fresh = raw.fresh === true;
     show(id, next);
+    renumber();
     warnSkipped(raw.nodes.length - next.nodes.length);
   }
   function deleteSketch({ id, title }) {
@@ -125,8 +136,10 @@
     lib.remove(id);
     if (id === sketchId) {
       sketchId = '';
-      const next = lib.list()[0];
+      const next = lib.list().find(s => !s.disposable);
       if (next) openSketch(next.id); else addSketch(blank(), true);
+    } else {
+      renumber();
     }
     toast(`Deleted ${title}.`, raw && { label: 'Undo', run: () => { if (lib.put(id, raw)) openSketch(id); } });
   }
@@ -1300,7 +1313,7 @@
     return [
       menuItem('Duplicate this sketch', 'copy', () => addSketch(structuredClone(doc), false)),
       el('hr'),
-      el('div', { class: 'scroll' }, ...lib.list().map(s => el('div', { class: 'sketch' },
+      el('div', { class: 'scroll' }, ...lib.list().filter(s => !s.disposable || s.id === sketchId).map(s => el('div', { class: 'sketch' },
         el('button', { type: 'button', class: 'two', 'aria-current': s.id === sketchId && 'true', onclick: () => { closePopup(); if (s.id !== sketchId) openSketch(s.id); } },
           el('span', {}, s.title), el('small', {}, `${s.blocks} ${s.blocks === 1 ? 'block' : 'blocks'}, edited ${ago(s.updated)}`)),
         el('button', { type: 'button', class: 'bin', icon: 'trash', 'aria-label': `Delete ${s.title}`, title: 'Delete', onclick: () => { closePopup(); deleteSketch(s); } })
@@ -1436,6 +1449,7 @@
   lib.migrate();
   let last = null;
   try { last = sessionStorage.getItem(CURRENT_KEY) || localStorage.getItem(CURRENT_KEY); } catch { /* storage is blocked */ }
-  const resume = last && lib.read(last) ? last : (lib.list()[0] || {}).id;
+  const resume = last && lib.read(last) ? last : (lib.list().find(s => !s.disposable) || {}).id;
+  lib.sweep(resume);
   if (resume) openSketch(resume); else addSketch(G.fromTemplate(FS.templates[0]), true);
 })();

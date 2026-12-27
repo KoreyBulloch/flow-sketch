@@ -38,6 +38,25 @@ test('one damaged record does not hide or destroy anything', () => {
   assert.equal(store.getItem(lib.key('s2')), '{"nodes":[');
 });
 
+test('only sketches worth keeping use up a name, and old leftovers are swept', () => {
+  const { lib } = setup();
+  const empty = title => ({ title, nodes: [], edges: [] });
+  lib.write('s1', empty('Untitled sketch'));
+  lib.write('s2', sketch('Router'), true);
+  assert.equal(lib.uniqueTitle('Untitled sketch'), 'Untitled sketch');
+  assert.equal(lib.uniqueTitle('Router'), 'Router');
+  lib.write('s3', sketch('Untitled sketch'));
+  assert.equal(lib.uniqueTitle('Untitled sketch'), 'Untitled sketch 2');
+
+  const old = Date.now() - 2 * 86400000;
+  lib.put('s4', { ...empty('Untitled sketch 4'), updated: old });
+  lib.put('s5', { ...empty('Untitled sketch 5'), updated: old });
+  lib.put('s6', { ...empty('Named on purpose'), updated: old });
+  lib.put('s7', { ...sketch('Untitled sketch 7'), updated: old });
+  lib.sweep('s5');
+  assert.deepEqual(lib.list().map(s => s.id).sort(), ['s1', 's2', 's3', 's5', 's6', 's7']);
+});
+
 test('failed and blocked storage is reported instead of thrown', () => {
   const { store, lib } = setup();
   store.full = true;

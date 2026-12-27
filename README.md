@@ -15,7 +15,7 @@ The `?` button lists the keyboard shortcuts.
 
 ## Saving
 
-Every sketch is saved automatically in the browser's local storage. **New sketch** starts an empty one and keeps the current one. The folder button next to the title lists them all, and is where you switch, duplicate and delete sketches. A template or blank canvas you never edit is not kept.
+Every sketch is saved automatically in the browser's local storage. **New sketch** starts an empty one and keeps the current one. The folder button next to the title lists them all, and is where you switch, duplicate and delete sketches. A template or blank canvas you never edit is not kept, and neither is an empty sketch you have not named.
 
 Browser storage belongs to one browser on one machine, and clearing site data erases it. The **File** menu covers the rest:
 
