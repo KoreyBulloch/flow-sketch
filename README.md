@@ -42,3 +42,7 @@ Browser storage belongs to one browser on one machine, and clearing site data er
 To add a block type, add an entry to `FS.types` in `js/catalog.js` and list it in `FS.toolsets`. Colors are CSS variables at the top of `styles.css`.
 
 Run the logic tests with `node --test` (Node 20 or newer).
+
+## License
+
+[MIT](LICENSE)
