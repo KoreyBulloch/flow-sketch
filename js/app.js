@@ -34,8 +34,9 @@
   const view = { x: 0, y: 0, k: 1 };
   const nodeViews = new Map(), edgeViews = new Map();
 
-  // `fresh` marks a template or blank nobody has edited yet; those are not worth keeping.
-  let sketchId = '', fresh = false;
+  // Each tab works on one sketch, stored under its own id. `safe` is the last state that also exists
+  // elsewhere, in a file or a template; anything else would be lost if it were replaced.
+  let sketchId = '', safe = '';
   const history = [];
   let cursor = -1, commitTimer = 0;
 
@@ -51,7 +52,6 @@
       history.push(s);
       if (history.length > 100) history.shift();
       cursor = history.length - 1;
-      fresh = false;
       save();
     }
     updateButtons();
@@ -62,7 +62,9 @@
   }
   let warned = false;
   function save() {
-    const ok = lib.write(sketchId, doc, fresh);
+    if (!sketchId) return;
+    const ok = lib.write(sketchId, doc, JSON.stringify(doc) !== safe);
+    store(CURRENT_KEY, sketchId);
     if (!ok && !warned) toast('This browser is not saving your sketch. Use File > Save as file to keep it.');
     warned = !ok;
   }
@@ -72,83 +74,129 @@
     settleMotion();
     stopRun();
     cursor += step;
+    const before = byId;
     doc = JSON.parse(history[cursor]);
     save();
     $('#title').value = doc.title;
     sync();
     renderInspector(true);
     updateButtons();
+    if (doc.nodes.length && !doc.nodes.some(n => before.has(n.id))) fit(false);
   }
 
-  /** Puts a sketch on the canvas. Opening never writes, so just looking at one cannot change it. */
-  function show(id, next) {
-    settleMotion();
-    stopRun();
-    sel.clear();
+  /** Puts a stored sketch on the canvas when the page opens. */
+  function show(id, raw) {
     sketchId = id;
-    doc = next;
+    doc = G.normalize(raw);
     history.length = 0;
     history.push(JSON.stringify(doc));
     cursor = 0;
+    safe = raw.unsaved === false || raw.fresh ? history[0] : '';
     $('#title').value = doc.title;
-    // Per tab first, so two tabs can stay on different sketches.
     try { sessionStorage.setItem(CURRENT_KEY, id); } catch { /* storage is blocked */ }
     store(CURRENT_KEY, id);
     sync();
     updateButtons();
     fit(false);
+    warnSkipped(raw.nodes.length - doc.nodes.length);
   }
-  function leave() {
-    if (!sketchId) return;
+
+  /** Swaps in another sketch. The old one stays in the undo history until the tab closes or reloads. */
+  function replace(next) {
+    cancelAct();
     commit();
-    if (lib.disposable({ ...doc, fresh })) lib.remove(sketchId);
-  }
-  /** An unused sketch gives up its number once the plain name is free again. */
-  function renumber() {
-    if (!lib.disposable({ ...doc, fresh })) return;
-    const title = lib.uniqueTitle(doc.title.replace(/ \d+$/, ''));
-    if (title === doc.title) return;
-    doc.title = $('#title').value = title;
-    history[cursor] = JSON.stringify(doc);
+    settleMotion();
+    stopRun();
+    sel.clear();
+    doc = next;
+    safe = JSON.stringify(doc);
+    $('#title').value = doc.title;
+    sync();
+    commit();
     save();
-    updateButtons();
+    fit(false);
   }
-  function addSketch(next, isFresh) {
-    leave();
-    next.title = lib.uniqueTitle(next.title);
-    fresh = isFresh;
-    show(G.uid('s'), next);
-    save();
+
+  /** Asks before work that exists nowhere else is replaced. */
+  const ask = $('#ask');
+  async function mayReplace() {
+    if (ask.open) return false;
+    commit();
+    if (lib.disposable({ ...doc, unsaved: JSON.stringify(doc) !== safe })) return true;
+    $('#ask-title').textContent = `Save \u201c${doc.title || 'Untitled sketch'}\u201d first?`;
+    ask.returnValue = '';
+    ask.showModal();
+    await new Promise(done => ask.addEventListener('close', done, { once: true }));
+    if (ask.returnValue === 'save') saveFile();
+    return ask.returnValue === 'save' || ask.returnValue === 'discard';
   }
-  function openSketch(id) {
-    const raw = lib.read(id);
-    if (!raw) return toast('That sketch could not be read.');
-    const next = G.normalize(raw);
-    if (id !== sketchId) leave();
-    fresh = raw.fresh === true;
-    show(id, next);
-    renumber();
-    warnSkipped(raw.nodes.length - next.nodes.length);
-  }
-  function deleteSketch({ id, title }) {
-    if (id === sketchId) commit();
-    const raw = lib.read(id);
-    lib.remove(id);
-    if (id === sketchId) {
-      sketchId = '';
-      const next = lib.list().find(s => !s.disposable);
-      if (next) openSketch(next.id); else addSketch(blank(), true);
-    } else {
-      renumber();
-    }
-    toast(`Deleted ${title}.`, raw && { label: 'Undo', run: () => { if (lib.put(id, raw)) openSketch(id); } });
+  async function startOver(make) {
+    if (await mayReplace()) replace(make());
   }
   const blank = () => ({ title: 'Untitled sketch', nodes: [], edges: [] });
   function warnSkipped(n) {
     if (n > 0) toast(`${n} ${n === 1 ? 'block was' : 'blocks were'} left out because this version does not recognize ${n === 1 ? 'it' : 'them'}.`);
   }
 
-  // Another tab edited the same sketch: follow it rather than overwrite it later.
+  // ---------------------------------------------------------------- tabs
+
+  let release = () => {};
+  /** Reserves a sketch for this tab for as long as the tab lives. Resolves to false if another tab has it. */
+  function claim(id, patience) {
+    if (!navigator.locks) return Promise.resolve(true);
+    return new Promise(done => {
+      const options = patience ? { signal: AbortSignal.timeout(patience) } : { ifAvailable: true };
+      navigator.locks.request(lib.key(id), options, lock => {
+        if (!lock) return done(false);
+        release();
+        done(true);
+        return new Promise(free => { release = free; });
+      }).catch(err => done(err.name !== 'TimeoutError' && err.name !== 'AbortError'));
+    });
+  }
+  async function openElsewhere() {
+    try { return (await navigator.locks.query()).held.map(l => l.name); } catch { return null; }
+  }
+  /** Points out unsaved sketches whose tab was closed, since nothing else would show they exist. */
+  async function mentionLeftovers(lead = '') {
+    const held = await openElsewhere();
+    const n = held ? lib.list().filter(s => !s.disposable && s.id !== sketchId && !held.includes(lib.key(s.id))).length : 0;
+    if (n) {
+      toast(`${lead}${n} other unsaved ${n === 1 ? 'sketch is' : 'sketches are'} stored here.`, {
+        label: n === 1 ? 'Open in a new tab' : 'Open one in a new tab',
+        run: () => window.open(location.href, '_blank', 'noopener')
+      });
+    } else if (lead) toast(lead.trim());
+  }
+
+  async function start() {
+    const recall = from => { try { return from().getItem(CURRENT_KEY); } catch { return null; } };
+    const mine = recall(() => sessionStorage), last = recall(() => localStorage);
+    lib.migrate();
+    let raw = mine && lib.read(mine), id = mine;
+    // After a reload the old page may need a moment to let go. A duplicated tab waits in vain, then gets a copy.
+    let found = !!raw && await claim(mine, 1500);
+    if (!raw) {
+      for (id of [last, ...lib.list().filter(s => !s.disposable).map(s => s.id)]) {
+        raw = id && lib.read(id);
+        found = !!raw && (raw.nodes.length > 0 || !lib.disposable(raw)) && await claim(id);
+        if (found) break;
+        raw = null;
+      }
+    }
+    if (!found) {
+      id = G.uid('s');
+      await claim(id);
+      raw = raw || { ...G.fromTemplate(FS.templates[0]), unsaved: false };
+    }
+    show(id, raw);
+    if (!found) save();
+    const held = await openElsewhere() || [];
+    lib.sweep([id, ...lib.list().map(s => s.id).filter(other => held.includes(lib.key(other)))]);
+    mentionLeftovers();
+  }
+
+  // Only without Web Locks can two tabs share a sketch: follow the other tab rather than overwrite it later.
   window.addEventListener('storage', e => {
     if (!sketchId || e.key !== lib.key(sketchId) || !e.newValue || editing) return;
     const raw = lib.read(sketchId);
@@ -157,8 +205,8 @@
     settleMotion();
     stopRun();
     clearTimeout(commitTimer);
-    fresh = raw.fresh === true;
     doc = G.normalize(raw);
+    safe = raw.unsaved === false ? JSON.stringify(doc) : '';
     history.length = cursor + 1;
     history.push(JSON.stringify(doc));
     cursor = history.length - 1;
@@ -1224,8 +1272,8 @@
 
   // ---------------------------------------------------------------- files
 
-  function download(blob, ext, title = doc.title) {
-    const name = (title || 'sketch').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'sketch';
+  function download(blob, ext) {
+    const name = (doc.title || 'sketch').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'sketch';
     const url = URL.createObjectURL(blob);
     el('a', { href: url, download: `${name}.${ext}` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
@@ -1233,13 +1281,8 @@
   function saveFile() {
     commit();
     download(new Blob([JSON.stringify({ app: 'flow-sketch', version: 1, ...doc }, null, 2)], { type: 'application/json' }), 'json');
-  }
-  function backUp() {
-    commit();
-    const all = lib.backup(), n = all.sketches.length;
-    if (!n) return toast('There are no edited sketches to back up yet.');
-    download(new Blob([JSON.stringify(all)], { type: 'application/json' }), 'json', `flow-sketch-backup-${new Date().toLocaleDateString('sv')}`);
-    toast(`Backed up ${n} ${n === 1 ? 'sketch' : 'sketches'}. Open the file here or in another copy to restore.`);
+    safe = JSON.stringify(doc);
+    save();
   }
   async function openFile(file) {
     if (!file) return;
@@ -1251,16 +1294,12 @@
       return toast(`Could not open ${file.name}. It is not a Flow Sketch file.`);
     }
     if (next) {
-      addSketch(next, false);
+      if (!await mayReplace()) return;
+      replace(next);
       return warnSkipped(raw.nodes.length - next.nodes.length);
     }
     const r = lib.restore(raw.sketches);
-    toast([
-      `Restored ${r.added} ${r.added === 1 ? 'sketch' : 'sketches'}.`,
-      r.same && `${r.same} already here.`,
-      r.failed && `${r.failed} could not be saved.`,
-      r.skippedBlocks && `${r.skippedBlocks} unrecognized blocks were left out.`
-    ].filter(Boolean).join(' '));
+    mentionLeftovers(r.added ? 'Backup restored. ' : 'Everything in that backup is already here. ');
   }
   async function copyMermaid() {
     if (!doc.nodes.length) return toast('Add a block before copying.');
@@ -1303,27 +1342,8 @@
   // ---------------------------------------------------------------- toolbar and keyboard
 
   const centre = () => { const a = openArea(); return [a.x + a.w / 2, a.y + a.h / 2]; };
-  function ago(time) {
-    const s = (Date.now() - time) / 1000;
-    if (s < 60) return 'just now';
-    const [n, unit] = s < 3600 ? [s / 60, 'minute'] : s < 86400 ? [s / 3600, 'hour'] : [s / 86400, 'day'];
-    return n > 30 && unit === 'day' ? new Date(time).toLocaleDateString() : new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(-Math.floor(n), unit);
-  }
-  function sketchMenu() {
-    commit();
-    return [
-      menuItem('Duplicate this sketch', 'copy', () => addSketch(structuredClone(doc), false)),
-      el('hr'),
-      el('div', { class: 'scroll' }, ...lib.list().filter(s => !s.disposable || s.id === sketchId).map(s => el('div', { class: 'sketch' },
-        el('button', { type: 'button', class: 'two', 'aria-current': s.id === sketchId && 'true', onclick: () => { closePopup(); if (s.id !== sketchId) openSketch(s.id); } },
-          el('span', {}, s.title), el('small', {}, `${s.blocks} ${s.blocks === 1 ? 'block' : 'blocks'}, edited ${ago(s.updated)}`)),
-        el('button', { type: 'button', class: 'bin', icon: 'trash', 'aria-label': `Delete ${s.title}`, title: 'Delete', onclick: () => { closePopup(); deleteSketch(s); } })
-      )))
-    ];
-  }
   const actions = {
-    new: () => addSketch(blank(), true),
-    sketches: () => toggleMenu($('#sketches'), sketchMenu),
+    new: () => startOver(blank),
     undo: () => travel(-1),
     redo: () => travel(1),
     theme: () => {
@@ -1344,12 +1364,11 @@
       if (edge) openAdd({ x: r.left, y: r.bottom + 8, edge });
     },
     templates: () => toggleMenu($('#templates'), () => [
-      ...FS.templates.map(t => el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); addSketch(G.fromTemplate(t), true); } }, t.name, el('small', {}, t.blurb)))
+      ...FS.templates.map(t => el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); startOver(() => G.fromTemplate(t)); } }, t.name, el('small', {}, t.blurb)))
     ]),
     export: () => toggleMenu($('#export'), () => [
       menuItem('Save as file', 'download', saveFile),
       menuItem('Open file', 'folder', () => $('#file').click()),
-      menuItem('Back up all sketches', 'download', backUp),
       el('hr'),
       menuItem('Copy as Mermaid', 'copy', copyMermaid),
       menuItem('Export PNG image', 'download', () => exportImage('png')),
@@ -1386,7 +1405,7 @@
   window.addEventListener('pagehide', commit);
   document.addEventListener('visibilitychange', () => { if (document.hidden) commit(); });
 
-  const typing = t => t instanceof Element && (t.matches('input, textarea, select') || t.isContentEditable);
+  const typing = t => ask.open || t instanceof Element && (t.matches('input, textarea, select') || t.isContentEditable);
   document.addEventListener('copy', e => {
     const json = !typing(e.target) && copySelection();
     if (json) { e.clipboardData.setData('text/plain', json); e.preventDefault(); }
@@ -1447,10 +1466,5 @@
   buildPalette();
   setThemeIcon();
   setRunButton();
-  lib.migrate();
-  let last = null;
-  try { last = sessionStorage.getItem(CURRENT_KEY) || localStorage.getItem(CURRENT_KEY); } catch { /* storage is blocked */ }
-  const resume = last && lib.read(last) ? last : (lib.list().find(s => !s.disposable) || {}).id;
-  lib.sweep(resume);
-  if (resume) openSketch(resume); else addSketch(G.fromTemplate(FS.templates[0]), true);
+  start();
 })();

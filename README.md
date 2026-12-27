@@ -15,12 +15,13 @@ The `?` button lists the keyboard shortcuts.
 
 ## Saving
 
-Every sketch is saved automatically in the browser's local storage. **New sketch** starts an empty one and keeps the current one. The folder button next to the title lists them all, and is where you switch, duplicate and delete sketches. A template or blank canvas you never edit is not kept, and neither is an empty sketch you have not named.
+Each browser tab holds one sketch. It is kept in the browser's local storage as you work, so it is still there after a reload or restart. **New sketch**, templates and **Open file** replace it, and ask first if it has changes that are not in a file.
 
-Browser storage belongs to one browser on one machine, and clearing site data erases it. The **File** menu covers the rest:
+Tabs never share a sketch, so they cannot overwrite each other. A new tab picks up an unsaved sketch whose tab was closed, if there is one; duplicating a tab copies its sketch.
 
-- **Save as file / Open file**: one sketch as `.json`, for moving it to another copy. Opening adds a sketch and never replaces one.
-- **Back up all sketches**: everything in one `.json`. Open it to restore; sketches already there are left alone.
+Browser storage belongs to one browser on one machine, and clearing site data erases it. Use the **File** menu for anything worth keeping:
+
+- **Save as file / Open file**: the sketch as `.json`, exactly as it is on the canvas.
 - **Copy as Mermaid**: the logic as Mermaid text in a Markdown code block. Positions, icons and notes on blocks are not included.
 - **Export PNG / SVG**: a picture in the current theme.
 
@@ -30,7 +31,7 @@ Browser storage belongs to one browser on one machine, and clearing site data er
 | --- | --- |
 | `js/catalog.js` | Icons, block types, templates |
 | `js/graph.js` | Ports, connection rules, curve routing, auto-layout, file validation (no DOM) |
-| `js/library.js` | Saved sketches, backup and restore (no DOM) |
+| `js/library.js` | Browser storage, one record per sketch (no DOM) |
 | `js/mermaid.js` | Mermaid text export (no DOM) |
 | `js/export.js` | SVG and PNG export |
 | `js/app.js` | Canvas, editing, panels, flow preview |

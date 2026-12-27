@@ -335,12 +335,6 @@ svg.i {
 #popup .two { height: auto; padding: 8px 12px; flex-direction: column; align-items: flex-start; gap: 1px; }
 #popup .two small { color: var(--muted); font-size: 12px; }
 #popup.menu { min-width: 200px; }
-#popup .sketch { display: flex; align-items: center; gap: 2px; width: 290px; max-width: calc(100vw - 40px); }
-#popup .sketch .two { flex: 1; min-width: 0; }
-#popup .sketch .two > * { max-width: 100%; }
-#popup .sketch [aria-current] span { font-weight: 600; }
-#popup .sketch [aria-current] { background: var(--hover); }
-#popup .sketch .bin { width: 34px; padding: 0; justify-content: center; color: var(--muted); }
 #popup .none { margin: 8px 10px 10px; color: var(--muted); }
 #popup hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 5px 0; }
 #popup dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; margin: 8px 10px; font-size: 13px; }
@@ -355,6 +349,16 @@ svg.i {
 }
 #toast.show { opacity: 1; }
 #toast.show button { pointer-events: auto; margin-left: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+#ask { width: 400px; max-width: calc(100vw - 32px); padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--raised); color: var(--ink); box-shadow: var(--shadow-high); }
+#ask::backdrop { background: rgb(15 20 18 / .4); }
+#ask h2 { margin: 0 0 6px; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+#ask p { margin: 0 0 20px; color: var(--muted); }
+#ask div { display: flex; flex-wrap: wrap; gap: 8px; }
+#ask button { height: 36px; padding: 0 14px; border-radius: 10px; font-weight: 500; background: var(--hover); }
+#ask button:hover { background: color-mix(in srgb, var(--hover) 88%, var(--ink)); }
+#ask .main { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+#ask .main:hover { background: color-mix(in srgb, var(--accent) 86%, var(--ink)); }
 
 @media (max-width: 1240px) {
   #top-right .wide:not(.primary) span { display: none; }

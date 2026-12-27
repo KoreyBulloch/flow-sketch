@@ -26,7 +26,7 @@ test('the sketch kept by the previous version moves into the library', () => {
   store.full = false;
   lib.migrate();
   lib.migrate();
-  assert.deepEqual(lib.list().map(s => s.title), ['Old one']);
+  assert.deepEqual(lib.list().map(s => [lib.read(s.id).title, s.disposable]), [['Old one', false]]);
   assert.equal(store.getItem('flow-sketch:doc'), null);
 });
 
@@ -38,23 +38,20 @@ test('one damaged record does not hide or destroy anything', () => {
   assert.equal(store.getItem(lib.key('s2')), '{"nodes":[');
 });
 
-test('only sketches worth keeping use up a name, and old leftovers are swept', () => {
+test('only old sketches with nothing to lose are swept', () => {
   const { lib } = setup();
-  const empty = title => ({ title, nodes: [], edges: [] });
-  lib.write('s1', empty('Untitled sketch'));
-  lib.write('s2', sketch('Router'), true);
-  assert.equal(lib.uniqueTitle('Untitled sketch'), 'Untitled sketch');
-  assert.equal(lib.uniqueTitle('Router'), 'Router');
-  lib.write('s3', sketch('Untitled sketch'));
-  assert.equal(lib.uniqueTitle('Untitled sketch'), 'Untitled sketch 2');
-
   const old = Date.now() - 2 * 86400000;
-  lib.put('s4', { ...empty('Untitled sketch 4'), updated: old });
-  lib.put('s5', { ...empty('Untitled sketch 5'), updated: old });
-  lib.put('s6', { ...empty('Named on purpose'), updated: old });
-  lib.put('s7', { ...sketch('Untitled sketch 7'), updated: old });
-  lib.sweep('s5');
-  assert.deepEqual(lib.list().map(s => s.id).sort(), ['s1', 's2', 's3', 's5', 's6', 's7']);
+  const add = (id, record) => lib.put(id, { ...sketch('Untitled sketch'), updated: old, ...record });
+  add('work', { unsaved: true });
+  add('workFromOlderVersion', {});
+  add('namedButEmpty', { unsaved: true, title: 'Plan', nodes: [], edges: [] });
+  add('openInAnotherTab', { unsaved: false });
+  add('recent', { unsaved: false, updated: Date.now() });
+  add('inAFile', { unsaved: false });
+  add('untouched', { fresh: true });
+  add('empty', { unsaved: true, nodes: [], edges: [] });
+  lib.sweep(['openInAnotherTab']);
+  assert.deepEqual(lib.list().map(s => s.id).sort(), ['namedButEmpty', 'openInAnotherTab', 'recent', 'work', 'workFromOlderVersion']);
 });
 
 test('failed and blocked storage is reported instead of thrown', () => {
@@ -66,20 +63,16 @@ test('failed and blocked storage is reported instead of thrown', () => {
   assert.deepEqual(blocked.list(), []);
 });
 
-test('a backup restores elsewhere, and never overwrites newer work', () => {
-  const a = setup().lib, b = setup().lib;
-  a.write('s1', sketch('Plan'));
-  a.write('s2', sketch('Ideas'));
-  a.write('s3', sketch('Untouched template'), true);
-  const file = JSON.parse(JSON.stringify(a.backup()));
+test('a backup from an earlier version restores without overwriting newer work', () => {
+  const { lib } = setup();
+  const backup = [{ id: 's1', ...sketch('Plan'), updated: 1000 }, { id: 's2', ...sketch('Ideas'), updated: 1000 }];
+  assert.equal(lib.restore(backup).added, 2);
+  assert.ok(lib.list().every(s => !s.disposable));
+  assert.equal(lib.restore(backup).same, 2);
 
-  assert.equal(b.restore(file.sketches).added, 2);
-  assert.deepEqual(b.list().map(s => s.title).sort(), ['Ideas', 'Plan']);
-  assert.deepEqual(b.restore(file.sketches), { added: 0, same: 2, failed: 0, skippedBlocks: 0 });
-
-  b.put('s1', { ...sketch('Plan'), notesFromLater: true, updated: file.sketches[0].updated + 5000 });
-  const again = b.restore([...file.sketches, { junk: true }]);
+  lib.put('s1', { ...sketch('Plan, continued'), updated: 5000 });
+  const again = lib.restore([...backup, { junk: true }]);
   assert.deepEqual([again.added, again.failed], [1, 1]);
-  assert.equal(b.read('s1').notesFromLater, true);
-  assert.deepEqual(b.list().map(s => s.title).sort(), ['Ideas', 'Plan', 'Plan 2']);
+  assert.equal(lib.read('s1').title, 'Plan, continued');
+  assert.deepEqual(lib.list().map(s => lib.read(s.id).title).sort(), ['Ideas', 'Plan', 'Plan, continued']);
 });

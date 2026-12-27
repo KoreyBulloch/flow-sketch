@@ -42,8 +42,7 @@
   <header class="bar" id="file-bar">
     <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 9c9 0 7 14 16 14"/><circle cx="7" cy="9" r="4.5"/><circle cx="25" cy="23" r="4.5"/></svg>
     <input id="title" aria-label="Sketch title" maxlength="120" spellcheck="false" autocomplete="off">
-    <button type="button" id="sketches" aria-label="My sketches" title="My sketches" aria-haspopup="true" data-icon="folder"></button>
-    <button type="button" id="new" class="wide" title="Start a new sketch (N). This one stays saved." data-icon="plus">New sketch</button>
+    <button type="button" id="new" class="wide" title="Start a new sketch (N)" data-icon="plus">New sketch</button>
   </header>
 
   <div id="top-right">
@@ -75,6 +74,17 @@
   <aside class="bar" id="inspector" aria-label="Selection details" hidden></aside>
   <div class="bar" id="popup" hidden></div>
   <div id="toast" role="status"></div>
+  <dialog id="ask" aria-labelledby="ask-title" aria-describedby="ask-text">
+    <form method="dialog">
+      <h2 id="ask-title"></h2>
+      <p id="ask-text">It will be replaced on the canvas. Undo can bring it back until you close or reload this tab.</p>
+      <div>
+        <button value="save" class="main">Save and continue</button>
+        <button value="discard">Don't save</button>
+        <button value="cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
   <input type="file" id="file" accept=".json,application/json" hidden>
 
   <script src="js/catalog.js"></script>
