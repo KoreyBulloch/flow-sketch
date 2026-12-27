@@ -1,6 +1,8 @@
 # Flow Sketch
 
-A lightweight canvas for sketching AI agent hierarchies, workflows and ideas. No install, no build, no dependencies: open `index.html` in a browser.
+A lightweight canvas for sketching AI agent hierarchies, workflows and ideas. No install, no build, no dependencies.
+
+**[Open Flow Sketch](https://koreybulloch.github.io/flow-sketch/)**, or download the code and open `index.html` in a browser. Sketches stay in your browser either way; nothing is uploaded.
 
 ## Sketching
 
