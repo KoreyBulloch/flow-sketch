@@ -45,6 +45,12 @@ To add a block type, add an entry to `FS.types` in `js/catalog.js` and list it i
 
 Run the logic tests with `node --test` (Node 20 or newer).
 
+## About
+
+Made with Claude Opus 5.6.
+
+Please use it for good.
+
 ## License
 
 [MIT](LICENSE)
