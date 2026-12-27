@@ -1184,7 +1184,7 @@
     if (!cls()) return;
     cls().remove('done');
     cls().add('running');
-    await wait(420, r);
+    await wait(650, r);
     const parts = doc.edges.filter(e => e.from === id && e.toPort === 'up');
     await Promise.all(parts.map(async (e, i) => {
       await wait(i * 110, r);
