@@ -202,13 +202,19 @@
   async function openElsewhere() {
     try { return (await navigator.locks.query()).held.map(l => l.name); } catch { return null; }
   }
-  /** Points out unsaved sketches whose tab was closed, since nothing else would show they exist. */
+  /**
+   * Points out unsaved sketches that no tab has open, since nothing else would show they exist.
+   * Each is mentioned once, unless it is edited again; new tabs keep picking them up either way.
+   */
   async function mentionLeftovers(lead = '') {
     const held = await openElsewhere();
-    const n = held ? lib.list().filter(s => !s.disposable && s.id !== sketchId && !held.includes(lib.key(s.id))).length : 0;
+    const left = !held ? [] : lib.list().filter(s => !s.disposable && s.id !== sketchId && !held.includes(lib.key(s.id)))
+      .map(s => ({ id: s.id, record: lib.read(s.id) })).filter(s => lead || !s.record.mentioned);
+    left.forEach(s => lib.put(s.id, { ...s.record, mentioned: true }));
+    const n = left.length;
     if (n) {
-      toast(`${lead}${n} other unsaved ${n === 1 ? 'sketch is' : 'sketches are'} stored here.`, {
-        label: n === 1 ? 'Open in a new tab' : 'Open one in a new tab',
+      toast(`${lead}You have ${n} unsaved ${n === 1 ? "sketch that isn't" : "sketches that aren't"} open in any tab.`, {
+        label: n === 1 ? 'Open it in a new tab' : 'Open one in a new tab',
         run: () => window.open(location.href, '_blank', 'noopener')
       });
     } else if (lead) toast(lead.trim());
