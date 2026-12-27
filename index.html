@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flow Sketch</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M8 9c9 0 7 14 16 14' fill='none' stroke='%23ee6a3c' stroke-width='3.5'/%3E%3Ccircle cx='7' cy='9' r='5' fill='%23ee6a3c'/%3E%3Ccircle cx='25' cy='23' r='5' fill='%23ee6a3c'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      var saved;
+      try { saved = localStorage.getItem('flow-sketch:theme'); } catch (e) { }
+      document.documentElement.dataset.theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="stage" aria-label="Sketch canvas">
+    <div id="world">
+      <div id="notes"></div>
+      <svg id="edges" width="1" height="1" aria-hidden="true">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1 9 5 1 9z"/></marker>
+          <marker id="arrow-on" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1 9 5 1 9z"/></marker>
+        </defs>
+        <g id="edge-list"></g>
+        <path id="ghost" hidden/>
+      </svg>
+      <div id="labels"></div>
+      <div id="nodes"></div>
+      <svg id="fx" width="1" height="1" aria-hidden="true"></svg>
+      <div id="edge-tool" hidden>
+        <button type="button" id="edge-insert" aria-label="Insert a block here" title="Insert a block here" data-icon="plus"></button>
+        <button type="button" id="edge-delete" aria-label="Delete connection" title="Delete connection" data-icon="trash"></button>
+      </div>
+    </div>
+    <div id="marquee" hidden></div>
+  </main>
+
+  <p id="empty" hidden>Double-click anywhere to add your first block,<br>or open a template from the top bar.</p>
+
+  <header class="bar" id="file-bar">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 9c9 0 7 14 16 14"/><circle cx="7" cy="9" r="4.5"/><circle cx="25" cy="23" r="4.5"/></svg>
+    <input id="title" aria-label="Sketch title" maxlength="120" spellcheck="false" autocomplete="off">
+  </header>
+
+  <nav class="bar" id="actions" aria-label="Sketch actions">
+    <button type="button" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" data-icon="undo"></button>
+    <button type="button" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-icon="redo"></button>
+    <i class="sep"></i>
+    <button type="button" id="templates" class="wide" aria-label="Templates" title="Templates" aria-haspopup="true" data-icon="grid"><span>Templates</span></button>
+    <button type="button" id="export" class="wide" aria-label="File" title="Save, open, export" aria-haspopup="true" data-icon="download"><span>File</span></button>
+    <button type="button" id="theme" aria-label="Switch between light and dark" title="Light / dark"></button>
+    <button type="button" id="run" class="wide primary" title="Animate the flow (P)"></button>
+  </nav>
+
+  <aside class="bar" id="palette" aria-label="Blocks"></aside>
+
+  <div class="bar" id="zoom" role="toolbar" aria-label="View">
+    <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out" data-icon="minus"></button>
+    <button type="button" id="zoom-reset" title="Reset to 100%">100%</button>
+    <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in" data-icon="plus"></button>
+    <button type="button" id="fit" aria-label="Fit to screen" title="Fit to screen (F)" data-icon="fit"></button>
+    <i class="sep"></i>
+    <button type="button" id="tidy" class="wide" aria-label="Tidy up" title="Arrange everything neatly (T)" data-icon="tidy"><span>Tidy up</span></button>
+    <button type="button" id="help" aria-label="Shortcuts" title="Shortcuts" aria-haspopup="true" data-icon="help"></button>
+  </div>
+
+  <aside class="bar" id="inspector" aria-label="Selection details" hidden></aside>
+  <div class="bar" id="popup" hidden></div>
+  <div id="toast" role="status"></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+
+  <script src="js/catalog.js"></script>
+  <script src="js/graph.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
