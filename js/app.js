@@ -1247,6 +1247,24 @@
       r.skippedBlocks && `${r.skippedBlocks} unrecognized blocks were left out.`
     ].filter(Boolean).join(' '));
   }
+  async function copyMermaid() {
+    if (!doc.nodes.length) return toast('Add a block before copying.');
+    const text = '```mermaid\n' + FS.toMermaid(doc) + '\n```\n';
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      const box = el('textarea', { value: text, style: 'position:fixed;opacity:0' });
+      document.body.append(box);
+      box.select();
+      ok = document.execCommand('copy');
+      box.remove();
+    }
+    if (ok) return toast('Copied. Paste it into Markdown or an AI chat.');
+    download(new Blob([text], { type: 'text/markdown' }), 'md');
+    toast('Copying was blocked, so it was downloaded instead.');
+  }
   async function exportImage(kind) {
     if (!doc.nodes.length) return toast('Add a block before exporting an image.');
     try {
@@ -1320,6 +1338,7 @@
       menuItem('Open file', 'folder', () => $('#file').click()),
       menuItem('Back up all sketches', 'download', backUp),
       el('hr'),
+      menuItem('Copy as Mermaid', 'copy', copyMermaid),
       menuItem('Export PNG image', 'download', () => exportImage('png')),
       menuItem('Export SVG image', 'download', () => exportImage('svg'))
     ]),

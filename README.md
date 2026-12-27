@@ -21,6 +21,7 @@ Browser storage belongs to one browser on one machine, and clearing site data er
 
 - **Save as file / Open file**: one sketch as `.json`, for moving it to another copy. Opening adds a sketch and never replaces one.
 - **Back up all sketches**: everything in one `.json`. Open it to restore; sketches already there are left alone.
+- **Copy as Mermaid**: the logic as Mermaid text in a Markdown code block. Positions, icons and notes on blocks are not included.
 - **Export PNG / SVG**: a picture in the current theme.
 
 ## Code
@@ -30,6 +31,7 @@ Browser storage belongs to one browser on one machine, and clearing site data er
 | `js/catalog.js` | Icons, block types, templates |
 | `js/graph.js` | Ports, connection rules, curve routing, auto-layout, file validation (no DOM) |
 | `js/library.js` | Saved sketches, backup and restore (no DOM) |
+| `js/mermaid.js` | Mermaid text export (no DOM) |
 | `js/export.js` | SVG and PNG export |
 | `js/app.js` | Canvas, editing, panels, flow preview |
 
