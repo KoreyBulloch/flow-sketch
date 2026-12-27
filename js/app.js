@@ -1298,7 +1298,6 @@
   function sketchMenu() {
     commit();
     return [
-      menuItem('New sketch', 'plus', () => addSketch(blank(), true)),
       menuItem('Duplicate this sketch', 'copy', () => addSketch(structuredClone(doc), false)),
       el('hr'),
       el('div', { class: 'scroll' }, ...lib.list().map(s => el('div', { class: 'sketch' },
@@ -1309,6 +1308,7 @@
     ];
   }
   const actions = {
+    new: () => addSketch(blank(), true),
     sketches: () => toggleMenu($('#sketches'), sketchMenu),
     undo: () => travel(-1),
     redo: () => travel(1),
@@ -1330,9 +1330,7 @@
       if (edge) openAdd({ x: r.left, y: r.bottom + 8, edge });
     },
     templates: () => toggleMenu($('#templates'), () => [
-      ...FS.templates.map(t => el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); addSketch(G.fromTemplate(t), true); } }, t.name, el('small', {}, t.blurb))),
-      el('hr'),
-      el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); addSketch(blank(), true); } }, 'Blank canvas', el('small', {}, 'Your other sketches are kept'))
+      ...FS.templates.map(t => el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); addSketch(G.fromTemplate(t), true); } }, t.name, el('small', {}, t.blurb)))
     ]),
     export: () => toggleMenu($('#export'), () => [
       menuItem('Save as file', 'download', saveFile),
@@ -1350,6 +1348,7 @@
       ['Drag the canvas', 'Move around'],
       ['Shift + scroll', 'Move sideways'],
       ['Shift + drag', 'Select several blocks'],
+      ['N', 'Start a new sketch'],
       ['/', 'Find and add a block'],
       ['Enter', 'Rename the selected block'],
       ['Arrow keys', 'Nudge the selection'],
@@ -1417,6 +1416,7 @@
     else if (key === 'delete' || key === 'backspace') stop(() => removeSelected());
     else if ((key === 'enter' || key === 'f2') && !e.target.closest('button') && sel.size === 1 && byId.has([...sel][0])) stop(() => startEdit([...sel][0]));
     else if (key === '/') stop(() => { const [x, y] = centre(); openAdd({ x: x - 126, y: y - 160, at: toWorld(x, y) }); });
+    else if (key === 'n') actions.new();
     else if (key === 'f') fit();
     else if (key === 't') tidy();
     else if (key === 'p') play();

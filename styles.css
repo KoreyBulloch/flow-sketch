@@ -12,6 +12,8 @@
   --edge: #99a39d;
   --port: #7f8a84;
   --focus: #2f6bdb;
+  --accent: #c2410c;
+  --on-accent: #ffffff;
   --trigger: #d9531f;
   --agent: #2f6bdb;
   --model: #b0448f;
@@ -38,6 +40,8 @@
   --edge: #74807b;
   --port: #8f9b96;
   --focus: #7aa7ff;
+  --accent: #ff8a5c;
+  --on-accent: #171b1a;
   --trigger: #ff8a5c;
   --agent: #7aa7ff;
   --model: #e88bcb;
@@ -258,6 +262,8 @@ svg.i {
 .bar .primary { background: var(--ink); color: var(--canvas); }
 .bar .primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 85%, var(--canvas)); }
 .bar .primary svg { width: 15px; height: 15px; }
+#new { flex: none; margin-left: 5px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+#new:hover { background: color-mix(in srgb, var(--accent) 86%, var(--ink)); }
 /* Both faces share one grid cell, so the button is always as wide as the longer one. */
 #run { display: inline-grid; }
 #run .face { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
