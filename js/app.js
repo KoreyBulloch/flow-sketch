@@ -1120,7 +1120,8 @@
   // ---------------------------------------------------------------- flow preview
 
   let run = null;
-  const wait = (ms, r) => new Promise((ok, stop) => setTimeout(() => (r.alive ? ok() : stop(r)), ms));
+  const PACE = 1.5; // Higher is slower. Stretches every step of the preview.
+  const wait = (ms, r) => new Promise((ok, stop) => setTimeout(() => (r.alive ? ok() : stop(r)), ms * PACE));
 
   function setRunButton() {
     $('#run').classList.toggle('on', !!run);
@@ -1163,7 +1164,7 @@
         const t0 = performance.now();
         const tick = now => {
           if (!r.alive) { g.remove(); return stop(r); }
-          const t = clamp((now - t0) / ms, 0, 1), ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          const t = clamp((now - t0) / (ms * PACE), 0, 1), ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
           const total = v.line.getTotalLength();
           for (const { c, lag } of dots) {
             const d = Math.max(0, ease * total - lag), p = v.line.getPointAtLength(back ? total - d : d);

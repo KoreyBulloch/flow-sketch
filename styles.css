@@ -114,7 +114,7 @@ svg.i {
 .edge.selected .line { stroke: var(--focus); stroke-width: 3; }
 .edge.selected.main .line { marker-end: url(#arrow-on); }
 .edge.live .line { stroke: var(--glow, var(--agent)); stroke-width: 3; }
-.edge.live.slot .line { animation: march .5s linear infinite; }
+.edge.live.slot .line { animation: march .75s linear infinite; }
 #ghost { stroke: var(--tint, var(--focus)); stroke-width: 2.5; }
 #arrow path { fill: var(--edge); stroke: var(--edge); stroke-linejoin: round; }
 #arrow-on path { fill: var(--focus); stroke: var(--focus); stroke-linejoin: round; }
@@ -238,7 +238,7 @@ svg.i {
   content: ""; position: absolute; inset: -5px; padding: 3px; border-radius: 22px;
   background: conic-gradient(from var(--spin), transparent 40%, var(--hue));
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: spin 1s linear infinite;
+  animation: spin 1.5s linear infinite;
   pointer-events: none;
 }
 .sub.running .body::after { border-radius: 50%; }
