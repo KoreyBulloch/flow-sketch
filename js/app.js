@@ -1284,6 +1284,7 @@
 
   function setRunButton() {
     $('#run').classList.toggle('on', !!run);
+    $('#run').setAttribute('aria-label', run ? 'Stop' : 'Preview flow');
   }
   function clearRun() {
     fx.replaceChildren();

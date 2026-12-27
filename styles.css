@@ -263,13 +263,12 @@ svg.i {
 .bar button:hover:not(:disabled) { background: var(--hover); }
 .bar button:disabled { opacity: .35; cursor: default; }
 .bar .wide { padding: 0 12px 0 9px; font-weight: 500; white-space: nowrap; }
-.bar .primary { background: var(--ink); color: var(--canvas); }
-.bar .primary:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 85%, var(--canvas)); }
-.bar .primary svg { width: 15px; height: 15px; }
 #new { flex: none; margin-left: 5px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 #new:hover { background: color-mix(in srgb, var(--accent) 86%, var(--ink)); }
 /* Both faces share one grid cell, so the button is always as wide as the longer one. */
 #run { display: inline-grid; }
+#run.on { background: var(--hover); }
+#run path, #run rect { fill: none; }
 #run .face { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 #run:not(.on) .face:last-child, #run.on .face:first-child { visibility: hidden; }
 .sep { width: 1px; height: 20px; margin: 0 5px; background: var(--line); }
@@ -377,8 +376,8 @@ svg.i {
 #ask .main:hover { background: color-mix(in srgb, var(--accent) 86%, var(--ink)); }
 
 @media (max-width: 1240px) {
-  #top-right .wide:not(.primary) span { display: none; }
-  #top-right .wide:not(.primary) { padding: 0; }
+  #top-right .wide span:not(.face) { display: none; }
+  #top-right .wide { padding: 0; }
 }
 
 /* No room for one row: the view controls move under the actions, and the details panel under both. */
