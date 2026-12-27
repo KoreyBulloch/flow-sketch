@@ -242,7 +242,7 @@ svg.i {
   content: ""; position: absolute; inset: -5px; padding: 3px; border-radius: 22px;
   background: conic-gradient(from var(--spin), transparent 40%, var(--hue));
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: spin 1.5s linear infinite;
+  animation: spin var(--turn) linear infinite;
   pointer-events: none;
 }
 .sub.running .body::after { border-radius: 50%; }

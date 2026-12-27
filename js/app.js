@@ -1278,6 +1278,8 @@
 
   let run = null;
   const PACE = 1.5; // Higher is slower. Stretches every step of the preview.
+  const TURN = 1000; // One trip of the glow around a block, which is also how long a block holds on to its work.
+  document.documentElement.style.setProperty('--turn', TURN * PACE + 'ms');
   const wait = (ms, r) => new Promise((ok, stop) => setTimeout(() => (r.alive ? ok() : stop(r)), ms * PACE));
 
   function setRunButton() {
@@ -1341,7 +1343,7 @@
     if (!cls()) return;
     cls().remove('done');
     cls().add('running');
-    await wait(650, r);
+    await wait(TURN, r);
     const parts = doc.edges.filter(e => e.from === id && e.toPort === 'up');
     await Promise.all(parts.map(async (e, i) => {
       await wait(i * 110, r);
