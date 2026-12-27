@@ -1110,9 +1110,7 @@
   const wait = (ms, r) => new Promise((ok, stop) => setTimeout(() => (r.alive ? ok() : stop(r)), ms));
 
   function setRunButton() {
-    const b = $('#run');
-    b.innerHTML = icon(run ? 'stop' : 'play');
-    b.append(el('span', {}, run ? 'Stop' : 'Preview flow'));
+    $('#run').classList.toggle('on', !!run);
   }
   function clearRun() {
     fx.replaceChildren();
