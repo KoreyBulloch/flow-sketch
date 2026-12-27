@@ -97,7 +97,7 @@
   // What the block panel offers. A type may appear in several toolsets.
   FS.toolsets = [
     {
-      id: 'ai', name: 'AI agents',
+      id: 'ai', name: 'AI agents', icon: 'robot',
       groups: [
         ['Start', ['chat', 'schedule', 'webhook']],
         ['Agents', ['orchestrator', 'agent']],
@@ -107,7 +107,7 @@
       ]
     },
     {
-      id: 'general', name: 'General',
+      id: 'general', name: 'General', icon: 'topic',
       groups: [
         ['Start', ['begin', 'event', 'schedule']],
         ['Topics', ['topic']],

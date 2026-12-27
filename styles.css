@@ -345,6 +345,12 @@ svg.i {
 #popup .two { height: auto; padding: 8px 12px; flex-direction: column; align-items: flex-start; gap: 1px; }
 #popup .two small { color: var(--muted); font-size: 12px; }
 #popup.menu { min-width: 200px; }
+#popup:has(.template-set) { width: 292px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 76px); padding: 8px; }
+.template-set { padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }
+.template-set + .template-set { margin-top: 10px; }
+#popup .template-set h2 { display: flex; align-items: center; gap: 8px; margin: 0 -5px 5px; padding: 4px 13px 9px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 600; color: var(--ink); }
+.template-set h2 svg { color: var(--agent); }
+#popup .template-set button:hover { background: var(--surface); }
 #popup .none { margin: 8px 10px 10px; color: var(--muted); }
 #popup hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 5px 0; }
 #popup dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; margin: 8px 10px; font-size: 13px; }

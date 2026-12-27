@@ -1480,10 +1480,10 @@
       if (edge) openAdd({ x: r.left, y: r.bottom + 8, edge });
     },
     templates: () => toggleMenu($('#templates'), () => [
-      el('div', { class: 'scroll' }, ...[...FS.toolsets].sort((a, b) => (b.id === toolset) - (a.id === toolset)).flatMap(set => [
-        el('h2', {}, set.name),
+      el('div', { class: 'scroll' }, ...FS.toolsets.map(set => el('section', { class: 'template-set', 'aria-label': `${set.name} templates` },
+        el('h2', { icon: set.icon }, set.name),
         ...FS.templates.filter(t => t.toolset === set.id).map(t => el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); startOver(() => G.fromTemplate(t)); } }, t.name, el('small', {}, t.blurb)))
-      ]))
+      )))
     ]),
     export: () => toggleMenu($('#export'), () => [
       menuItem('Save as file', 'download', saveFile),
