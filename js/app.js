@@ -7,7 +7,7 @@
   const CURRENT_KEY = 'flow-sketch:current', THEME_KEY = 'flow-sketch:theme';
   const lib = FS.library(() => localStorage);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const narrow = matchMedia('(max-width: 720px)');
+  const narrow = matchMedia('(max-width: 720px)'), stacked = matchMedia('(max-width: 1040px)');
 
   const icon = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${FS.icons[name]}</svg>`;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -213,7 +213,7 @@
     moveView({ x: cx - (cx - view.x) * r, y: cy - (cy - view.y) * r, k }, animate);
   }
   function openArea() {
-    const m = narrow.matches ? { l: 20, t: 118, r: 20, b: inspector.hidden ? 128 : 136 + innerHeight * 0.3 } : { l: 222, t: 84, r: inspector.hidden ? 32 : 350, b: 78 };
+    const m = narrow.matches ? { l: 20, t: 118, r: 20, b: inspector.hidden ? 128 : 136 + innerHeight * 0.3 } : { l: 222, t: stacked.matches ? 140 : 84, r: inspector.hidden ? 32 : 350, b: 40 };
     return { x: m.l, y: m.t, w: Math.max(80, innerWidth - m.l - m.r), h: Math.max(80, innerHeight - m.t - m.b) };
   }
   function fit(animate = true) {

@@ -46,30 +46,31 @@
     <button type="button" id="new" class="wide" title="Start a new sketch (N). This one stays saved." data-icon="plus">New sketch</button>
   </header>
 
-  <nav class="bar" id="actions" aria-label="Sketch actions">
-    <button type="button" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" data-icon="undo"></button>
-    <button type="button" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-icon="redo"></button>
-    <i class="sep"></i>
-    <button type="button" id="templates" class="wide" aria-label="Templates" title="Templates" aria-haspopup="true" data-icon="grid"><span>Templates</span></button>
-    <button type="button" id="export" class="wide" aria-label="File" title="Save, open, export" aria-haspopup="true" data-icon="download"><span>File</span></button>
-    <button type="button" id="theme" aria-label="Switch between light and dark" title="Light / dark"></button>
-    <button type="button" id="run" class="wide primary" title="Animate the flow (P)">
-      <span class="face" data-icon="play">Preview flow</span>
-      <span class="face" data-icon="stop">Stop</span>
-    </button>
-  </nav>
+  <div id="top-right">
+    <div class="bar" id="zoom" role="toolbar" aria-label="View">
+      <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out" data-icon="minus"></button>
+      <button type="button" id="zoom-reset" title="Reset to 100%">100%</button>
+      <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in" data-icon="plus"></button>
+      <button type="button" id="fit" aria-label="Fit to screen" title="Fit to screen (F)" data-icon="fit"></button>
+      <i class="sep"></i>
+      <button type="button" id="tidy" class="wide" aria-label="Tidy up" title="Arrange everything neatly (T)" data-icon="tidy"><span>Tidy up</span></button>
+      <button type="button" id="help" aria-label="Shortcuts" title="Shortcuts" aria-haspopup="true" data-icon="help"></button>
+    </div>
+    <nav class="bar" id="actions" aria-label="Sketch actions">
+      <button type="button" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" data-icon="undo"></button>
+      <button type="button" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-icon="redo"></button>
+      <i class="sep"></i>
+      <button type="button" id="templates" class="wide" aria-label="Templates" title="Templates" aria-haspopup="true" data-icon="grid"><span>Templates</span></button>
+      <button type="button" id="export" class="wide" aria-label="File" title="Save, open, export" aria-haspopup="true" data-icon="download"><span>File</span></button>
+      <button type="button" id="theme" aria-label="Switch between light and dark" title="Light / dark"></button>
+      <button type="button" id="run" class="wide primary" title="Animate the flow (P)">
+        <span class="face" data-icon="play">Preview flow</span>
+        <span class="face" data-icon="stop">Stop</span>
+      </button>
+    </nav>
+  </div>
 
   <aside class="bar" id="palette" aria-label="Blocks"></aside>
-
-  <div class="bar" id="zoom" role="toolbar" aria-label="View">
-    <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out" data-icon="minus"></button>
-    <button type="button" id="zoom-reset" title="Reset to 100%">100%</button>
-    <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in" data-icon="plus"></button>
-    <button type="button" id="fit" aria-label="Fit to screen" title="Fit to screen (F)" data-icon="fit"></button>
-    <i class="sep"></i>
-    <button type="button" id="tidy" class="wide" aria-label="Tidy up" title="Arrange everything neatly (T)" data-icon="tidy"><span>Tidy up</span></button>
-    <button type="button" id="help" aria-label="Shortcuts" title="Shortcuts" aria-haspopup="true" data-icon="help"></button>
-  </div>
 
   <aside class="bar" id="inspector" aria-label="Selection details" hidden></aside>
   <div class="bar" id="popup" hidden></div>
