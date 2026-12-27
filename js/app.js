@@ -206,8 +206,10 @@
       applyView();
     }, () => { viewAnim = null; });
   }
+  const MIN_ZOOM = 0.25, MAX_ZOOM = 2;
   function zoomAt(cx, cy, factor, animate) {
-    const k = clamp(view.k * factor, 0.15, 2.5), r = k / view.k;
+    // Fitting a huge sketch may go below the usual minimum; zooming must not snap back from there.
+    const k = clamp(view.k * factor, Math.min(MIN_ZOOM, view.k), MAX_ZOOM), r = k / view.k;
     moveView({ x: cx - (cx - view.x) * r, y: cy - (cy - view.y) * r, k }, animate);
   }
   function openArea() {
@@ -656,7 +658,7 @@
     if (act.type === 'pinch') {
       if (pointers.size < 2) return;
       const [p, q] = [...pointers.values()];
-      const k = clamp(act.k * Math.hypot(p.x - q.x, p.y - q.y) / act.d, 0.15, 2.5);
+      const k = clamp(act.k * Math.hypot(p.x - q.x, p.y - q.y) / act.d, Math.min(MIN_ZOOM, act.k), MAX_ZOOM);
       Object.assign(view, { k, x: (p.x + q.x) / 2 - act.w.x * k, y: (p.y + q.y) / 2 - act.w.y * k });
       applyView();
       return;
@@ -800,16 +802,17 @@
   stage.addEventListener('pointerout', e => { if (e.target.closest('.edge, #edge-tool')) hideToolSoon(); });
   stage.addEventListener('wheel', e => {
     e.preventDefault();
+    if (act) return;
     if (viewAnim) settleMotion();
-    const unit = e.deltaMode === 1 ? 32 : 1;
-    if (e.ctrlKey || e.metaKey) {
-      zoomAt(e.clientX, e.clientY, Math.exp(-clamp(e.deltaY * unit, -60, 60) * 0.006), false);
-    } else {
-      const flip = e.shiftKey && !e.deltaX;
-      view.x -= (flip ? e.deltaY : e.deltaX) * unit;
-      view.y -= (flip ? 0 : e.deltaY) * unit;
+    const unit = e.deltaMode === 1 ? 32 : 1, dx = e.deltaX * unit, dy = e.deltaY * unit;
+    if (e.shiftKey || Math.abs(dx) > Math.abs(dy)) {
+      view.x -= dx || dy;
       applyView();
+      return;
     }
+    // Trackpad pinches arrive as Ctrl + many tiny steps, so they need a stronger response than a wheel notch.
+    const rate = e.ctrlKey && Math.abs(dy) < 50 ? 0.01 : 0.0015;
+    zoomAt(e.clientX, e.clientY, Math.exp(-clamp(dy, -100, 100) * rate), false);
   }, { passive: false });
 
   // ---------------------------------------------------------------- popups
@@ -1345,8 +1348,9 @@
     help: () => toggleMenu($('#help'), () => [el('dl', {}, ...[
       ['Double-click', 'Add a block, or rename one'],
       ['Drag from a port', 'Connect, or drop on empty space to add'],
-      ['Drag the canvas', 'Move around (scroll works too)'],
-      ['Ctrl + scroll', 'Zoom'],
+      ['Scroll', 'Zoom in and out'],
+      ['Drag the canvas', 'Move around'],
+      ['Shift + scroll', 'Move sideways'],
       ['Shift + drag', 'Select several blocks'],
       ['/', 'Find and add a block'],
       ['Enter', 'Rename the selected block'],
