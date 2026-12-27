@@ -39,6 +39,12 @@
   const overlaps = (a, b, pad = 0) =>
     a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
 
+  /** True when a block sits completely inside a note. */
+  function holds(note, n) {
+    const s = size(n);
+    return n.x >= note.x && n.y >= note.y && n.x + s.w <= note.x + note.w && n.y + s.h <= note.y + note.h;
+  }
+
   /** dir "out" always connects to dir "in" of the same kind. x and y are relative to the node. */
   function ports(n) {
     const t = types[n.type], { w, h } = size(n);
@@ -344,5 +350,5 @@
     return { title: str(raw.title, 120) || 'Untitled sketch', nodes, edges };
   }
 
-  FS.graph = { snap, uid, size, footprint, bounds, overlaps, ports, port, make, fits, link, canAdd, route, edgeShape, layout, fromTemplate, normalize };
+  FS.graph = { snap, uid, size, footprint, bounds, overlaps, holds, ports, port, make, fits, link, canAdd, route, edgeShape, layout, fromTemplate, normalize };
 })(globalThis);

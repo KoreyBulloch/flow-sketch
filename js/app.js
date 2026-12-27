@@ -4,7 +4,8 @@
   const stage = $('#stage'), world = $('#world'), popup = $('#popup'), inspector = $('#inspector');
   const ghost = $('#ghost'), fx = $('#fx'), edgeTool = $('#edge-tool'), marquee = $('#marquee');
   const SVG = 'http://www.w3.org/2000/svg';
-  const DOC_KEY = 'flow-sketch:doc', THEME_KEY = 'flow-sketch:theme';
+  const CURRENT_KEY = 'flow-sketch:current', THEME_KEY = 'flow-sketch:theme';
+  const lib = FS.library(() => localStorage);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const narrow = matchMedia('(max-width: 720px)');
 
@@ -33,6 +34,8 @@
   const view = { x: 0, y: 0, k: 1 };
   const nodeViews = new Map(), edgeViews = new Map();
 
+  // `fresh` marks a template or blank nobody has edited yet; those are not worth keeping.
+  let sketchId = '', fresh = false;
   const history = [];
   let cursor = -1, commitTimer = 0;
 
@@ -48,7 +51,8 @@
       history.push(s);
       if (history.length > 100) history.shift();
       cursor = history.length - 1;
-      save(s);
+      fresh = false;
+      save();
     }
     updateButtons();
   }
@@ -57,11 +61,10 @@
     commitTimer = setTimeout(commit, 400);
   }
   let warned = false;
-  function save(s) {
-    if (!store(DOC_KEY, s) && !warned) {
-      warned = true;
-      toast('This browser is not saving your sketch. Use File > Save to keep it.');
-    }
+  function save() {
+    const ok = lib.write(sketchId, doc, fresh);
+    if (!ok && !warned) toast('This browser is not saving your sketch. Use File > Save as file to keep it.');
+    warned = !ok;
   }
   function travel(step) {
     commit();
@@ -70,22 +73,88 @@
     stopRun();
     cursor += step;
     doc = JSON.parse(history[cursor]);
-    save(history[cursor]);
+    save();
     $('#title').value = doc.title;
     sync();
     renderInspector(true);
     updateButtons();
   }
-  function load(next) {
+
+  /** Puts a sketch on the canvas. Opening never writes, so just looking at one cannot change it. */
+  function show(id, next) {
     settleMotion();
     stopRun();
     sel.clear();
+    sketchId = id;
     doc = next;
+    history.length = 0;
+    history.push(JSON.stringify(doc));
+    cursor = 0;
     $('#title').value = doc.title;
+    // Per tab first, so two tabs can stay on different sketches.
+    try { sessionStorage.setItem(CURRENT_KEY, id); } catch { /* storage is blocked */ }
+    store(CURRENT_KEY, id);
     sync();
-    commit();
+    updateButtons();
     fit(false);
   }
+  function leave() {
+    if (!sketchId) return;
+    commit();
+    if (fresh) lib.remove(sketchId);
+  }
+  function addSketch(next, isFresh) {
+    leave();
+    next.title = lib.uniqueTitle(next.title);
+    fresh = isFresh;
+    show(G.uid('s'), next);
+    save();
+  }
+  function openSketch(id) {
+    const raw = lib.read(id);
+    if (!raw) return toast('That sketch could not be read.');
+    const next = G.normalize(raw);
+    if (id !== sketchId) leave();
+    fresh = raw.fresh === true;
+    show(id, next);
+    warnSkipped(raw.nodes.length - next.nodes.length);
+  }
+  function deleteSketch({ id, title }) {
+    if (id === sketchId) commit();
+    const raw = lib.read(id);
+    lib.remove(id);
+    if (id === sketchId) {
+      sketchId = '';
+      const next = lib.list()[0];
+      if (next) openSketch(next.id); else addSketch(blank(), true);
+    }
+    toast(`Deleted ${title}.`, raw && { label: 'Undo', run: () => { if (lib.put(id, raw)) openSketch(id); } });
+  }
+  const blank = () => ({ title: 'Untitled sketch', nodes: [], edges: [] });
+  function warnSkipped(n) {
+    if (n > 0) toast(`${n} ${n === 1 ? 'block was' : 'blocks were'} left out because this version does not recognize ${n === 1 ? 'it' : 'them'}.`);
+  }
+
+  // Another tab edited the same sketch: follow it rather than overwrite it later.
+  window.addEventListener('storage', e => {
+    if (!sketchId || e.key !== lib.key(sketchId) || !e.newValue || editing) return;
+    const raw = lib.read(sketchId);
+    if (!raw) return;
+    cancelAct();
+    settleMotion();
+    stopRun();
+    clearTimeout(commitTimer);
+    fresh = raw.fresh === true;
+    doc = G.normalize(raw);
+    history.length = cursor + 1;
+    history.push(JSON.stringify(doc));
+    cursor = history.length - 1;
+    if (document.activeElement !== $('#title')) $('#title').value = doc.title;
+    sync();
+    renderInspector(true);
+    updateButtons();
+  });
+
   function updateButtons() {
     $('#undo').disabled = cursor <= 0;
     $('#redo').disabled = cursor >= history.length - 1;
@@ -562,10 +631,7 @@
       // A note acts as a frame: dragging it carries what sits inside, unless Alt is held.
       if (!e.altKey) {
         for (const note of doc.nodes.filter(m => isNote(m) && sel.has(m.id))) {
-          doc.nodes.forEach(m => {
-            const s = G.size(m);
-            if (m.x >= note.x && m.y >= note.y && m.x + s.w <= note.x + note.w && m.y + s.h <= note.y + note.h) ids.add(m.id);
-          });
+          doc.nodes.forEach(m => { if (G.holds(note, m)) ids.add(m.id); });
         }
       }
       const items = doc.nodes.filter(m => ids.has(m.id)).map(m => ({ n: m, x: m.x, y: m.y }));
@@ -1143,8 +1209,8 @@
 
   // ---------------------------------------------------------------- files
 
-  function download(blob, ext) {
-    const name = (doc.title || 'sketch').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'sketch';
+  function download(blob, ext, title = doc.title) {
+    const name = (title || 'sketch').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'sketch';
     const url = URL.createObjectURL(blob);
     el('a', { href: url, download: `${name}.${ext}` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
@@ -1153,13 +1219,33 @@
     commit();
     download(new Blob([JSON.stringify({ app: 'flow-sketch', version: 1, ...doc }, null, 2)], { type: 'application/json' }), 'json');
   }
+  function backUp() {
+    commit();
+    const all = lib.backup(), n = all.sketches.length;
+    if (!n) return toast('There are no edited sketches to back up yet.');
+    download(new Blob([JSON.stringify(all)], { type: 'application/json' }), 'json', `flow-sketch-backup-${new Date().toLocaleDateString('sv')}`);
+    toast(`Backed up ${n} ${n === 1 ? 'sketch' : 'sketches'}. Open the file here or in another copy to restore.`);
+  }
   async function openFile(file) {
     if (!file) return;
+    let raw, next;
     try {
-      load(G.normalize(JSON.parse(await file.text())));
+      raw = JSON.parse(await file.text());
+      if (!Array.isArray(raw.sketches)) next = G.normalize(raw);
     } catch {
-      toast(`Could not open ${file.name}. It is not a Flow Sketch file.`);
+      return toast(`Could not open ${file.name}. It is not a Flow Sketch file.`);
     }
+    if (next) {
+      addSketch(next, false);
+      return warnSkipped(raw.nodes.length - next.nodes.length);
+    }
+    const r = lib.restore(raw.sketches);
+    toast([
+      `Restored ${r.added} ${r.added === 1 ? 'sketch' : 'sketches'}.`,
+      r.same && `${r.same} already here.`,
+      r.failed && `${r.failed} could not be saved.`,
+      r.skippedBlocks && `${r.skippedBlocks} unrecognized blocks were left out.`
+    ].filter(Boolean).join(' '));
   }
   async function exportImage(kind) {
     if (!doc.nodes.length) return toast('Add a block before exporting an image.');
@@ -1172,18 +1258,39 @@
   }
 
   let toastTimer = 0;
-  function toast(text) {
+  function toast(text, action) {
     const t = $('#toast');
-    t.textContent = text;
+    t.replaceChildren(text);
+    if (action) t.append(el('button', { type: 'button', onclick: () => { t.classList.remove('show'); action.run(); } }, action.label));
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
+    toastTimer = setTimeout(() => t.classList.remove('show'), action ? 9000 : 4500);
   }
 
   // ---------------------------------------------------------------- toolbar and keyboard
 
   const centre = () => { const a = openArea(); return [a.x + a.w / 2, a.y + a.h / 2]; };
+  function ago(time) {
+    const s = (Date.now() - time) / 1000;
+    if (s < 60) return 'just now';
+    const [n, unit] = s < 3600 ? [s / 60, 'minute'] : s < 86400 ? [s / 3600, 'hour'] : [s / 86400, 'day'];
+    return n > 30 && unit === 'day' ? new Date(time).toLocaleDateString() : new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(-Math.floor(n), unit);
+  }
+  function sketchMenu() {
+    commit();
+    return [
+      menuItem('New sketch', 'plus', () => addSketch(blank(), true)),
+      menuItem('Duplicate this sketch', 'copy', () => addSketch(structuredClone(doc), false)),
+      el('hr'),
+      el('div', { class: 'scroll' }, ...lib.list().map(s => el('div', { class: 'sketch' },
+        el('button', { type: 'button', class: 'two', 'aria-current': s.id === sketchId && 'true', onclick: () => { closePopup(); if (s.id !== sketchId) openSketch(s.id); } },
+          el('span', {}, s.title), el('small', {}, `${s.blocks} ${s.blocks === 1 ? 'block' : 'blocks'}, edited ${ago(s.updated)}`)),
+        el('button', { type: 'button', class: 'bin', icon: 'trash', 'aria-label': `Delete ${s.title}`, title: 'Delete', onclick: () => { closePopup(); deleteSketch(s); } })
+      )))
+    ];
+  }
   const actions = {
+    sketches: () => toggleMenu($('#sketches'), sketchMenu),
     undo: () => travel(-1),
     redo: () => travel(1),
     theme: () => {
@@ -1204,13 +1311,14 @@
       if (edge) openAdd({ x: r.left, y: r.bottom + 8, edge });
     },
     templates: () => toggleMenu($('#templates'), () => [
-      ...FS.templates.map(t => el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); load(G.fromTemplate(t)); } }, t.name, el('small', {}, t.blurb))),
+      ...FS.templates.map(t => el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); addSketch(G.fromTemplate(t), true); } }, t.name, el('small', {}, t.blurb))),
       el('hr'),
-      el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); load({ title: 'Untitled sketch', nodes: [], edges: [] }); } }, 'Blank canvas', el('small', {}, 'Undo brings back the current sketch'))
+      el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); addSketch(blank(), true); } }, 'Blank canvas', el('small', {}, 'Your other sketches are kept'))
     ]),
     export: () => toggleMenu($('#export'), () => [
       menuItem('Save as file', 'download', saveFile),
-      menuItem('Open file', 'copy', () => $('#file').click()),
+      menuItem('Open file', 'folder', () => $('#file').click()),
+      menuItem('Back up all sketches', 'download', backUp),
       el('hr'),
       menuItem('Export PNG image', 'download', () => exportImage('png')),
       menuItem('Export SVG image', 'download', () => exportImage('svg'))
@@ -1242,6 +1350,7 @@
   window.addEventListener('dragover', e => e.preventDefault());
   window.addEventListener('drop', e => { e.preventDefault(); openFile(e.dataTransfer.files[0]); });
   window.addEventListener('pagehide', commit);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) commit(); });
 
   const typing = t => t instanceof Element && (t.matches('input, textarea, select') || t.isContentEditable);
   document.addEventListener('copy', e => {
@@ -1303,7 +1412,9 @@
   buildPalette();
   setThemeIcon();
   setRunButton();
-  let first = null;
-  try { first = G.normalize(JSON.parse(localStorage.getItem(DOC_KEY))); } catch { /* nothing saved yet */ }
-  load(first || G.fromTemplate(FS.templates[0]));
+  lib.migrate();
+  let last = null;
+  try { last = sessionStorage.getItem(CURRENT_KEY) || localStorage.getItem(CURRENT_KEY); } catch { /* storage is blocked */ }
+  const resume = last && lib.read(last) ? last : (lib.list()[0] || {}).id;
+  if (resume) openSketch(resume); else addSketch(G.fromTemplate(FS.templates[0]), true);
 })();

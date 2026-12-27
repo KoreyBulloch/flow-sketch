@@ -324,6 +324,13 @@ svg.i {
 #popup button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #popup .two { height: auto; padding: 8px 12px; flex-direction: column; align-items: flex-start; gap: 1px; }
 #popup .two small { color: var(--muted); font-size: 12px; }
+#popup.menu { min-width: 200px; }
+#popup .sketch { display: flex; align-items: center; gap: 2px; width: 290px; max-width: calc(100vw - 40px); }
+#popup .sketch .two { flex: 1; min-width: 0; }
+#popup .sketch .two > * { max-width: 100%; }
+#popup .sketch [aria-current] span { font-weight: 600; }
+#popup .sketch [aria-current] { background: var(--hover); }
+#popup .sketch .bin { width: 34px; padding: 0; justify-content: center; color: var(--muted); }
 #popup .none { margin: 8px 10px 10px; color: var(--muted); }
 #popup hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 5px 0; }
 #popup dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 18px; margin: 8px 10px; font-size: 13px; }
@@ -337,6 +344,7 @@ svg.i {
   opacity: 0; transition: opacity .2s; pointer-events: none;
 }
 #toast.show { opacity: 1; }
+#toast.show button { pointer-events: auto; margin-left: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 @media (max-width: 1000px) {
   #actions .wide:not(.primary) span { display: none; }

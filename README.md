@@ -15,7 +15,13 @@ The `?` button lists the keyboard shortcuts.
 
 ## Saving
 
-One sketch at a time is kept in the browser's local storage. Use **File** to save or open `.json` files, and to export PNG or SVG in the current theme.
+Every sketch is saved automatically in the browser's local storage. The folder button next to the title lists them all, and is where you start, duplicate, switch and delete sketches. A template or blank canvas you never edit is not kept.
+
+Browser storage belongs to one browser on one machine, and clearing site data erases it. The **File** menu covers the rest:
+
+- **Save as file / Open file**: one sketch as `.json`, for moving it to another copy. Opening adds a sketch and never replaces one.
+- **Back up all sketches**: everything in one `.json`. Open it to restore; sketches already there are left alone.
+- **Export PNG / SVG**: a picture in the current theme.
 
 ## Code
 
@@ -23,6 +29,7 @@ One sketch at a time is kept in the browser's local storage. Use **File** to sav
 | --- | --- |
 | `js/catalog.js` | Icons, block types, templates |
 | `js/graph.js` | Ports, connection rules, curve routing, auto-layout, file validation (no DOM) |
+| `js/library.js` | Saved sketches, backup and restore (no DOM) |
 | `js/export.js` | SVG and PNG export |
 | `js/app.js` | Canvas, editing, panels, flow preview |
 
