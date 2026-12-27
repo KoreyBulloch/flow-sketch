@@ -17,6 +17,14 @@
     merge: '<path d="M4 6h3c4 0 3 6 7 6h6M4 18h3c4 0 3-6 7-6M17 9l3 3-3 3"/>',
     code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>',
     flag: '<path d="M5.5 21V4h13l-3 4.5 3 4.500h-13"/>',
+    begin: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/>',
+    topic: '<circle cx="12" cy="12" r="3.2"/><circle cx="5" cy="5.5" r="2"/><circle cx="19" cy="5.5" r="2"/><circle cx="5" cy="18.5" r="2"/><circle cx="19" cy="18.5" r="2"/><path d="m6.6 7 3 2.8M17.4 7l-3 2.8M6.6 17l3-2.8M17.4 17l-3-2.8"/>',
+    bulb: '<path d="M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1.2-1 2v1h-5v-1c0-.8-.4-1.5-1-2zM10 20.5h4"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+    box: '<path d="M12 3 4 7.2v9.6L12 21l8-4.2V7.2zM4 7.2l8 4.3 8-4.3M12 11.5V21"/>',
+    check: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12.3 2.5 2.5 4.8-5.2"/>',
+    decision: '<path d="M12 2.5 21.5 12 12 21.5 2.5 12z"/><path d="M10.2 10.3a1.8 1.8 0 1 1 2.6 1.6c-.5.3-.8.7-.8 1.3M12 15.7v.1"/>',
+    hourglass: '<path d="M7 3.5h10M7 20.5h10M8 3.5V7l4 5-4 5v3.5M16 3.5V7l-4 5 4 5v3.5"/>',
     note: '<path d="M5 4h14a1 1 0 0 1 1 1v9l-6 6H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM14 20v-6h6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     minus: '<path d="M5 12h14"/>',
@@ -38,38 +46,92 @@
     close: '<path d="m6 6 12 12M18 6 6 18"/>'
   };
 
-  // `shape` decides the ports; `provides` is the kind of agent slot a block plugs into.
-  FS.types = {
-    chat: { name: 'Chat message', group: 'Start', shape: 'trigger', hue: 'trigger', icon: 'chat' },
-    schedule: { name: 'Schedule', group: 'Start', shape: 'trigger', hue: 'trigger', icon: 'clock' },
-    webhook: { name: 'Webhook', group: 'Start', shape: 'trigger', hue: 'trigger', icon: 'bolt' },
-    orchestrator: { name: 'Orchestrator', group: 'Agents', shape: 'agent', hue: 'agent', icon: 'network', provides: 'agent', detail: 'Plans and delegates' },
-    agent: { name: 'Agent', group: 'Agents', shape: 'agent', hue: 'agent', icon: 'robot', provides: 'agent' },
-    model: { name: 'Model', group: 'Attach to an agent', shape: 'sub', hue: 'model', icon: 'chip', provides: 'model' },
-    memory: { name: 'Memory', group: 'Attach to an agent', shape: 'sub', hue: 'memory', icon: 'database', provides: 'memory' },
-    tool: { name: 'Tool', group: 'Attach to an agent', shape: 'sub', hue: 'tool', icon: 'toolbox', provides: 'tool' },
-    knowledge: { name: 'Knowledge', group: 'Attach to an agent', shape: 'sub', hue: 'tool', icon: 'book', provides: 'tool' },
-    mcp: { name: 'MCP server', group: 'Attach to an agent', shape: 'sub', hue: 'tool', icon: 'plug', provides: 'tool' },
-    router: { name: 'Router', group: 'Flow', shape: 'step', hue: 'logic', icon: 'branch', outputs: ['Option A', 'Option B'] },
-    approval: { name: 'Human review', group: 'Flow', shape: 'step', hue: 'logic', icon: 'person', outputs: ['Revise', 'Approve'] },
-    merge: { name: 'Merge', group: 'Flow', shape: 'step', hue: 'logic', icon: 'merge' },
-    step: { name: 'Step', group: 'Flow', shape: 'step', hue: 'logic', icon: 'code' },
-    output: { name: 'Response', group: 'Flow', shape: 'step', hue: 'output', icon: 'flag', terminal: true },
-    note: { name: 'Note', group: 'Annotate', shape: 'note', hue: 'memory', icon: 'note' }
-  };
-
-  FS.slots = [
+  const agentSlots = [
     { id: 'model', label: 'Model' },
     { id: 'memory', label: 'Memory' },
     { id: 'tool', label: 'Tools' },
     { id: 'agent', label: 'Agents' }
   ];
+  const topicSlots = [
+    { id: 'question', label: 'Questions' },
+    { id: 'person', label: 'People' },
+    { id: 'resource', label: 'Resources' },
+    { id: 'idea', label: 'Ideas' }
+  ];
+
+  // `shape` decides the ports. A card has `slots`; `provides` is the slot a block plugs into.
+  // Slot ids double as CSS color names.
+  FS.types = {
+    chat: { name: 'Chat message', shape: 'trigger', hue: 'trigger', icon: 'chat' },
+    schedule: { name: 'Schedule', shape: 'trigger', hue: 'trigger', icon: 'clock' },
+    webhook: { name: 'Webhook', shape: 'trigger', hue: 'trigger', icon: 'bolt' },
+    orchestrator: { name: 'Orchestrator', shape: 'card', hue: 'agent', icon: 'network', slots: agentSlots, provides: 'agent', detail: 'Plans and delegates' },
+    agent: { name: 'Agent', shape: 'card', hue: 'agent', icon: 'robot', slots: agentSlots, provides: 'agent' },
+    model: { name: 'Model', shape: 'sub', hue: 'model', icon: 'chip', provides: 'model' },
+    memory: { name: 'Memory', shape: 'sub', hue: 'memory', icon: 'database', provides: 'memory' },
+    tool: { name: 'Tool', shape: 'sub', hue: 'tool', icon: 'toolbox', provides: 'tool' },
+    knowledge: { name: 'Knowledge', shape: 'sub', hue: 'tool', icon: 'book', provides: 'tool' },
+    mcp: { name: 'MCP server', shape: 'sub', hue: 'tool', icon: 'plug', provides: 'tool' },
+    router: { name: 'Router', shape: 'step', hue: 'logic', icon: 'branch', outputs: ['Option A', 'Option B'] },
+    approval: { name: 'Human review', shape: 'step', hue: 'logic', icon: 'person', outputs: ['Revise', 'Approve'] },
+    step: { name: 'Step', shape: 'step', hue: 'logic', icon: 'code' },
+    output: { name: 'Response', shape: 'step', hue: 'output', icon: 'flag', terminal: true },
+
+    begin: { name: 'Start', shape: 'trigger', hue: 'trigger', icon: 'begin' },
+    event: { name: 'Event', shape: 'trigger', hue: 'trigger', icon: 'bolt' },
+    topic: { name: 'Topic', shape: 'card', hue: 'agent', icon: 'topic', slots: topicSlots, provides: 'idea' },
+    idea: { name: 'Idea', shape: 'sub', hue: 'idea', icon: 'bulb', provides: 'idea' },
+    question: { name: 'Question', shape: 'sub', hue: 'question', icon: 'help', provides: 'question' },
+    person: { name: 'Person', shape: 'sub', hue: 'person', icon: 'user', provides: 'person' },
+    resource: { name: 'Resource', shape: 'sub', hue: 'resource', icon: 'box', provides: 'resource' },
+    task: { name: 'Step', shape: 'step', hue: 'logic', icon: 'check' },
+    decision: { name: 'Decision', shape: 'step', hue: 'logic', icon: 'decision', outputs: ['Yes', 'No'] },
+    document: { name: 'Document', shape: 'step', hue: 'logic', icon: 'file' },
+    wait: { name: 'Wait', shape: 'step', hue: 'logic', icon: 'hourglass' },
+    finish: { name: 'End', shape: 'step', hue: 'output', icon: 'flag', terminal: true },
+
+    merge: { name: 'Merge', shape: 'step', hue: 'logic', icon: 'merge' },
+    note: { name: 'Note', shape: 'note', hue: 'memory', icon: 'note' }
+  };
+
+  // What the block panel offers. A type may appear in several toolsets.
+  FS.toolsets = [
+    {
+      id: 'ai', name: 'AI agents',
+      groups: [
+        ['Start', ['chat', 'schedule', 'webhook']],
+        ['Agents', ['orchestrator', 'agent']],
+        ['Attach to an agent', ['model', 'memory', 'tool', 'knowledge', 'mcp']],
+        ['Flow', ['router', 'approval', 'merge', 'step', 'output']],
+        ['Annotate', ['note']]
+      ]
+    },
+    {
+      id: 'general', name: 'General',
+      groups: [
+        ['Start', ['begin', 'event', 'schedule']],
+        ['Topics', ['topic']],
+        ['Attach to a topic', ['idea', 'question', 'person', 'resource']],
+        ['Flow', ['task', 'decision', 'document', 'wait', 'merge', 'finish']],
+        ['Annotate', ['note']]
+      ]
+    }
+  ];
+  FS.toolsets.forEach(t => { t.types = t.groups.flatMap(g => g[1]); });
+
+  /** The toolset most of these blocks belong to, or null when they do not favor one. */
+  FS.toolsetOf = function (nodes) {
+    const score = FS.toolsets.map(t => nodes.filter(n => t.types.includes(n.type)).length);
+    const best = Math.max(...score);
+    return score.filter(v => v === best).length === 1 ? FS.toolsets[score.indexOf(best)].id : null;
+  };
 
   FS.noteColors = ['memory', 'agent', 'tool', 'model', 'logic'];
 
   // Edges read "source.port>target"; a missing port means "whatever fits".
   FS.templates = [
     {
+      toolset: 'ai',
       name: 'Supervisor team',
       blurb: 'One orchestrator delegating to specialists',
       nodes: [
@@ -99,6 +161,7 @@
       note: { text: 'Specialists\nEach one works alone and reports back up', color: 'agent', around: ['research', 'web', 'docs', 'analyst', 'sql', 'python', 'writer', 'fast', 'style'] }
     },
     {
+      toolset: 'ai',
       name: 'Pipeline',
       blurb: 'Agents handing work down a line',
       nodes: [
@@ -115,6 +178,7 @@
       edges: ['start>gather', 'gather>rss', 'gather.out>sum', 'sum>m', 'sum.out>edit', 'edit>m2', 'edit>k', 'edit>done']
     },
     {
+      toolset: 'ai',
       name: 'Router',
       blurb: 'Triage a request to the right agent',
       nodes: [
@@ -130,6 +194,67 @@
         ['done', 'output', 'Reply']
       ],
       edges: ['start>route', 'route.o1>bill', 'route.o2>tech', 'route.o3>human', 'bill>pay', 'tech>kb', 'tech>logs', 'bill>join', 'tech>join', 'human>join', 'join>done']
+    },
+    {
+      toolset: 'general',
+      name: 'Brainstorm',
+      blurb: 'One topic branching into ideas',
+      nodes: [
+        ['root', 'topic', 'Team offsite', 'Make it worth the trip'],
+        ['budget', 'question', 'What is the budget?'],
+        ['lead', 'person', 'Event lead'],
+        ['where', 'topic', 'Where', 'Within two hours of the office'],
+        ['cabin', 'idea', 'Lake cabin'],
+        ['hotel', 'idea', 'City hotel'],
+        ['what', 'topic', 'What we do', 'Something for everyone'],
+        ['hack', 'idea', 'Hack day'],
+        ['cook', 'idea', 'Cooking class'],
+        ['after', 'topic', 'Afterwards', 'Make it stick'],
+        ['yearly', 'question', 'Do it every year?'],
+        ['recap', 'idea', 'Photo recap']
+      ],
+      edges: [
+        'root>budget', 'root>lead', 'root.idea>where', 'root.idea>what', 'root.idea>after',
+        'where>cabin', 'where>hotel', 'what>hack', 'what>cook', 'after>yearly', 'after>recap'
+      ]
+    },
+    {
+      toolset: 'general',
+      name: 'Process',
+      blurb: 'Steps, a decision and two outcomes',
+      nodes: [
+        ['start', 'begin', 'Request comes in'],
+        ['check', 'task', 'Check the details'],
+        ['ok', 'decision', 'Can we do it?'],
+        ['work', 'task', 'Do the work'],
+        ['why', 'document', 'Write up why not'],
+        ['join', 'merge', 'Merge'],
+        ['tell', 'task', 'Tell the requester'],
+        ['done', 'finish', 'Closed']
+      ],
+      edges: ['start>check', 'check>ok', 'ok.o1>work', 'ok.o2>why', 'work>join', 'why>join', 'join>tell', 'tell>done']
+    },
+    {
+      toolset: 'general',
+      name: 'Project plan',
+      blurb: 'Phases with people and open questions',
+      nodes: [
+        ['start', 'begin', 'Kickoff'],
+        ['find', 'topic', 'Discover', 'Learn what people need'],
+        ['who', 'question', 'Who is it for?'],
+        ['researcher', 'person', 'Researcher'],
+        ['build', 'topic', 'Build', 'Smallest useful version'],
+        ['designer', 'person', 'Designer'],
+        ['kit', 'resource', 'Design kit'],
+        ['ready', 'decision', 'Ready?'],
+        ['launch', 'topic', 'Launch', 'Tell the right people'],
+        ['demo', 'idea', 'Live demo'],
+        ['done', 'finish', 'Wrap up']
+      ],
+      edges: [
+        'start>find', 'find>who', 'find>researcher', 'find.out>build', 'build>designer', 'build>kit',
+        'build.out>ready', 'ready.o1>launch', 'ready.o2>build', 'launch>demo', 'launch.out>done'
+      ]
     }
   ];
 })(globalThis);

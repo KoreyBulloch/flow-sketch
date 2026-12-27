@@ -1,11 +1,13 @@
 # Flow Sketch
 
-A lightweight canvas for sketching AI agent hierarchies and workflows. No install, no build, no dependencies: open `index.html` in a browser.
+A lightweight canvas for sketching AI agent hierarchies, workflows and ideas. No install, no build, no dependencies: open `index.html` in a browser.
 
 ## Sketching
 
+The switch at the top of the block panel picks a toolset: **AI agents**, or **General** for processes, plans and brainstorms. It only changes which blocks are offered. Both kinds can be mixed in one sketch, and opening a sketch selects the toolset it mostly uses.
+
 - **Add blocks** by dragging from the left panel, clicking one, or double-clicking the canvas.
-- **Build a hierarchy** by selecting an agent and clicking blocks. Models, memory, tools and other agents hang underneath it.
+- **Build a hierarchy** by selecting an agent or topic and clicking blocks. Models, tools and other agents hang under an agent; ideas, questions, people, resources and other topics hang under a topic.
 - **Connect** by dragging from any port. Drop on a block to link it, or on empty space to add the next block.
 - **Insert or delete** by hovering a connection. Click it to add a label.
 - **Tidy up** arranges everything. **Preview flow** animates how work moves through the sketch, following every branch once.
@@ -30,13 +32,13 @@ Browser storage belongs to one browser on one machine, and clearing site data er
 
 | File | What it holds |
 | --- | --- |
-| `js/catalog.js` | Icons, block types, templates |
+| `js/catalog.js` | Icons, block types, toolsets, templates |
 | `js/graph.js` | Ports, connection rules, curve routing, auto-layout, file validation (no DOM) |
 | `js/library.js` | Browser storage, one record per sketch (no DOM) |
 | `js/mermaid.js` | Mermaid text export (no DOM) |
 | `js/export.js` | SVG and PNG export |
 | `js/app.js` | Canvas, editing, panels, flow preview |
 
-To add a block type, add an entry to `FS.types` in `js/catalog.js`. Colors are CSS variables at the top of `styles.css`.
+To add a block type, add an entry to `FS.types` in `js/catalog.js` and list it in `FS.toolsets`. Colors are CSS variables at the top of `styles.css`.
 
 Run the logic tests with `node --test` (Node 20 or newer).

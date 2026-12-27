@@ -60,7 +60,7 @@
       else if (t.shape === 'trigger') nodes.push(`<path d="M${n.x + 40} ${n.y}h38a18 18 0 0 1 18 18v60a18 18 0 0 1-18 18h-38a40 40 0 0 1-40-40v-16a40 40 0 0 1 40-40z" ${stroke}/>`);
       else nodes.push(`<rect x="${n.x}" y="${n.y}" width="${w}" height="${h}" rx="18" ${stroke}/>`);
 
-      if (t.shape === 'agent') {
+      if (t.shape === 'card') {
         nodes.push(`<rect x="${n.x + 16}" y="${n.y + 16}" width="48" height="48" rx="14" fill="${hue}" fill-opacity=".15"/>`);
         nodes.push(icon(t.icon, n.x + 27, n.y + 27, 26, hue));
         nodes.push(text(clip(n.label, 164, 15, 600), n.x + 76, n.y + (n.detail ? 37 : 45), 15, 600, c('ink')));

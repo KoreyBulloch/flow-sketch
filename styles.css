@@ -21,6 +21,10 @@
   --tool: #15835f;
   --logic: #56636f;
   --output: #0b7f94;
+  --idea: var(--memory);
+  --question: var(--model);
+  --person: var(--tool);
+  --resource: var(--output);
   --shadow: 0 1px 2px rgb(29 35 32 / .06), 0 6px 18px rgb(29 35 32 / .07);
   --shadow-high: 0 2px 6px rgb(29 35 32 / .08), 0 16px 40px rgb(29 35 32 / .14);
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -164,15 +168,15 @@ svg.i {
 .node.selected .body { border-color: var(--focus); box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 24%, transparent), var(--shadow); }
 .node:focus-visible .body { outline: 2px solid var(--focus); outline-offset: 5px; }
 
-.agent .body { display: flex; align-items: center; gap: 12px; padding: 14.5px 14.5px 46px; }
-.agent .tile {
+.card .body { display: flex; align-items: center; gap: 12px; padding: 14.5px 14.5px 46px; }
+.card .tile {
   display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 14px;
   background: color-mix(in srgb, var(--hue) 15%, transparent);
 }
-.agent .tile svg { width: 26px; height: 26px; }
-.agent .text { min-width: 0; flex: 1; color: var(--ink); }
+.card .tile svg { width: 26px; height: 26px; }
+.card .text { min-width: 0; flex: 1; color: var(--ink); }
 .name { font-weight: 600; }
-.agent .name { font-size: 15px; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card .name { font-size: 15px; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .detail { font-size: 12px; line-height: 17px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 
 .caption { position: absolute; top: calc(100% + 8px); left: 50%; width: 140px; margin-left: -70px; text-align: center; }
@@ -286,12 +290,18 @@ svg.i {
 
 #palette {
   left: 14px; top: 74px; width: 184px; max-height: calc(100dvh - 88px);
-  flex-direction: column; align-items: stretch; gap: 0; padding: 8px; overflow-y: auto; scrollbar-width: thin;
+  flex-direction: column; align-items: stretch; gap: 0; padding: 8px;
 }
-#palette h2 { margin: 9px 8px 3px; font-size: 12px; font-weight: 500; color: var(--muted); }
-#palette h2:first-child { margin-top: 2px; }
-#palette button { flex: none; justify-content: flex-start; gap: 10px; height: 31px; padding: 0 8px; cursor: grab; touch-action: pan-y; }
-#palette svg { color: var(--hue); }
+#blocks { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+#blocks h2 { margin: 9px 8px 3px; font-size: 12px; font-weight: 500; color: var(--muted); }
+#blocks h2:first-child { margin-top: 0; }
+#blocks button { flex: none; justify-content: flex-start; gap: 10px; height: 31px; padding: 0 8px; cursor: grab; touch-action: pan-y; }
+#blocks svg { color: var(--hue); }
+#toolset { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; margin-bottom: 9px; padding: 3px; border-radius: 10px; background: var(--hover); }
+#toolset button { min-width: 0; height: 28px; padding: 0 6px; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+#toolset button:hover { background: none; color: var(--ink); }
+#toolset button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .16); }
+:root[data-theme="dark"] #toolset button[aria-pressed="true"] { background: var(--line-strong); }
 .drag-chip {
   position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none;
   display: grid; place-items: center; width: 56px; height: 56px; margin: -28px; border-radius: 16px;
@@ -376,11 +386,13 @@ svg.i {
   #title { flex: 1; }
   #top-right { top: 62px; right: 8px; }
   #palette {
-    left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; flex-direction: row; gap: 2px;
-    overflow: auto hidden; padding: 5px; scrollbar-width: none;
+    left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; flex-direction: row; gap: 2px; padding: 5px;
   }
-  #palette h2, #palette span { display: none; }
-  #palette button { width: 40px; height: 40px; justify-content: center; padding: 0; touch-action: pan-x; }
+  #toolset { margin: 0 4px 0 0; align-self: center; }
+  #toolset button { height: 34px; padding: 0 8px; font-size: 12px; }
+  #blocks { flex-direction: row; gap: 2px; overflow: auto hidden; scrollbar-width: none; }
+  #blocks h2, #blocks span { display: none; }
+  #blocks button { width: 40px; height: 40px; justify-content: center; padding: 0; touch-action: pan-x; }
   #top-right #zoom { position: fixed; left: 8px; bottom: 68px; }
   #inspector { left: 8px; right: 8px; top: auto; bottom: 122px; width: auto; max-height: 30dvh; }
   #toast { bottom: 126px; }

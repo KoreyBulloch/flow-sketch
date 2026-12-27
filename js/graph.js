@@ -1,7 +1,7 @@
 // Pure graph logic: ports, connections, curve routing, layout, file format. No DOM.
 (function (root) {
   const FS = (root.FlowSketch = root.FlowSketch || {});
-  const { types, slots } = FS;
+  const { types } = FS;
   const GRID = 8;
 
   const snap = v => Math.round(v / GRID) * GRID;
@@ -27,7 +27,7 @@
   function size(n) {
     const shape = shapeOf(n);
     if (shape === 'note') return { w: n.w, h: n.h };
-    if (shape === 'agent') return { w: 256, h: 112 };
+    if (shape === 'card') return { w: 256, h: 112 };
     if (shape === 'sub') return { w: 80, h: 80 };
     // Multiples of 16 keep the centre on the grid, so straight connections stay straight.
     return { w: 96, h: Math.max(96, Math.ceil(((n.outputs ? n.outputs.length : 1) * 40 + 16) / 16) * 16) };
@@ -36,7 +36,7 @@
   /** The area a node really occupies, including the caption underneath it. */
   function footprint(n) {
     const { w, h } = size(n);
-    if (shapeOf(n) === 'note' || shapeOf(n) === 'agent') return { x: n.x, y: n.y, w, h };
+    if (shapeOf(n) === 'note' || shapeOf(n) === 'card') return { x: n.x, y: n.y, w, h };
     const fw = 136;
     return { x: n.x + w / 2 - fw / 2, y: n.y, w: fw, h: h + (n.detail ? 60 : 44) };
   }
@@ -68,9 +68,9 @@
     if (t.shape === 'sub') return [{ id: 'up', dir: 'in', kind: t.provides, side: 'top', x: w / 2, y: 0 }];
     const list = [];
     if (t.shape !== 'trigger') list.push({ id: 'in', dir: 'in', kind: 'main', side: 'left', x: 0, y: h / 2 });
-    if (t.shape === 'agent') {
-      list.push({ id: 'up', dir: 'in', kind: 'agent', side: 'top', x: w / 2, y: 0 });
-      slots.forEach((s, i) => list.push({ id: s.id, dir: 'out', kind: s.id, side: 'bottom', label: s.label, x: 32 + i * 64, y: h }));
+    if (t.shape === 'card') {
+      list.push({ id: 'up', dir: 'in', kind: t.provides, side: 'top', x: w / 2, y: 0 });
+      t.slots.forEach((s, i) => list.push({ id: s.id, dir: 'out', kind: s.id, side: 'bottom', label: s.label, x: 32 + i * 64, y: h }));
     }
     if (n.outputs) {
       const top = h / 2 - (n.outputs.length - 1) * 20;
@@ -99,7 +99,7 @@
   /**
    * Works out how to join node `a` (starting at port `pa`) to node `b`.
    * If that exact port has no match it falls back to any pair that does, preferring
-   * agent slots, so dropping a model anywhere on an agent still does the sensible thing.
+   * slots, so dropping a model anywhere on an agent still does the sensible thing.
    */
   function link(a, pa, b, near) {
     if (a.id === b.id || !pa) return null;
@@ -117,7 +117,7 @@
     return { from: ends[0].n.id, fromPort: ends[0].p.id, to: ends[1].n.id, toPort: ends[1].p.id };
   }
 
-  /** Rejects duplicates and an agent ending up as its own ancestor. */
+  /** Rejects duplicates and a card ending up as its own ancestor. */
   function canAdd(edges, e) {
     if (!e || e.from === e.to) return false;
     if (edges.some(x => x.from === e.from && x.fromPort === e.fromPort && x.to === e.to && x.toPort === e.toPort)) return false;
@@ -177,7 +177,7 @@
   }
 
   /**
-   * Main flow runs left to right in columns; everything plugged into an agent hangs
+   * Main flow runs left to right in columns; everything plugged into a card hangs
    * below it as a tree. Returns a Map of id -> {x, y} (plus w, h for resized notes).
    */
   function layout(doc) {

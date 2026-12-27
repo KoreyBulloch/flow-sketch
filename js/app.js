@@ -4,7 +4,7 @@
   const stage = $('#stage'), world = $('#world'), popup = $('#popup'), inspector = $('#inspector');
   const ghost = $('#ghost'), fx = $('#fx'), edgeTool = $('#edge-tool'), marquee = $('#marquee');
   const SVG = 'http://www.w3.org/2000/svg';
-  const CURRENT_KEY = 'flow-sketch:current', THEME_KEY = 'flow-sketch:theme';
+  const CURRENT_KEY = 'flow-sketch:current', THEME_KEY = 'flow-sketch:theme', TOOLSET_KEY = 'flow-sketch:toolset';
   const lib = FS.library(() => localStorage);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const narrow = matchMedia('(max-width: 720px)'), stacked = matchMedia('(max-width: 1040px)');
@@ -98,6 +98,7 @@
     store(CURRENT_KEY, id);
     sync();
     updateButtons();
+    matchToolset();
     fit(false);
     warnSkipped(raw.nodes.length - doc.nodes.length);
     return own();
@@ -116,6 +117,7 @@
     sync();
     commit();
     save();
+    matchToolset();
     fit(false);
     own();
   }
@@ -251,7 +253,7 @@
     if (!found) {
       id = G.uid('s');
       await claimSlot(lib.key(id));
-      raw = raw || { ...G.fromTemplate(FS.templates[0]), unsaved: false };
+      raw = raw || { ...G.fromTemplate(FS.templates.find(t => t.toolset === toolset)), unsaved: false };
     }
     await show(id, raw);
     if (!found) save();
@@ -382,7 +384,7 @@
     }
     const name = el('div', { class: 'name', 'data-edit': true }, n.label);
     const detail = n.detail ? el('div', { class: 'detail' }, n.detail) : null;
-    const parts = t.shape === 'agent'
+    const parts = t.shape === 'card'
       ? [el('div', { class: 'body' }, el('div', { class: 'tile', icon: t.icon }), el('div', { class: 'text' }, name, detail))]
       : [el('div', { class: 'body', icon: t.icon }), el('div', { class: 'caption' }, name, detail)];
 
@@ -391,7 +393,7 @@
         type: 'button', tabindex: -1, 'data-port': p.id,
         class: `port ${p.side} ${p.kind === 'main' ? 'main' : 'slot'}${p.label ? ' labelled' : ''}${wired.has(n.id + ':' + p.id) ? ' wired' : ''}`,
         style: `left:${p.x}px;top:${p.y}px${p.kind === 'main' ? '' : `;--tint:var(--${p.kind})`}`,
-        'aria-label': `Connect ${n.label}` + (p.label ? `: ${p.label}` : p.id === 'up' ? ' to a parent agent' : p.dir === 'in' ? ' to a previous block' : ' to a next block')
+        'aria-label': `Connect ${n.label}` + (p.label ? `: ${p.label}` : p.id === 'up' ? ' to a parent' : p.dir === 'in' ? ' to a previous block' : ' to a next block')
       }, el('i', { class: 'dot' }));
       if (p.label) b.append(el('span', { class: 'port-label' }, p.label));
       if (p.dir === 'out') b.append(el('i', { class: 'stem' }, el('b', { icon: 'plus' })));
@@ -545,8 +547,8 @@
       if (mine.side === 'left') x -= 112;
       if (mine.side === 'top') y -= 96;
       if (mine.side === 'bottom') {
-        const i = FS.slots.findIndex(k => k.id === mine.id);
-        x = s.x + G.size(s).w / 2 + (i - 1.5) * 152 + (mine.id === 'agent' ? 64 : 0);
+        const i = types[s.type].slots.findIndex(k => k.id === mine.id);
+        x = s.x + G.size(s).w / 2 + (i - 1.5) * 152 + (types[type].shape === 'card' ? 64 : 0);
         y += 96;
       }
       n.x = G.snap(x - theirs.x);
@@ -556,7 +558,7 @@
     doc.nodes.push(n);
     doc.edges.push({ id: G.uid('e'), label: '', ...l });
     sync();
-    // Staying on the parent makes it quick to hang several things off one agent.
+    // Staying on the parent makes it quick to hang several things off one card.
     select([mine.side === 'bottom' ? s.id : n.id]);
     commit();
     reveal(n);
@@ -1013,14 +1015,20 @@
       if (edge) return ['in', 'out'].every(d => ps.some(p => p.kind === 'main' && p.dir === d));
       return true;
     };
-    const options = Object.entries(types).filter(([k]) => accepts(k)).map(([k, t]) => ({
-      label: t.name, group: t.group, icon: t.icon, hue: t.hue,
+    const offer = (set, other) => set.groups.flatMap(([group, list]) => list.filter(accepts).map(k => ({
+      label: types[k].name, group: other ? `${set.name}: ${group}` : group, icon: types[k].icon, hue: types[k].hue, other,
       run: () => {
         if (source) addLinked(k, source, at);
         else if (edge) insertOnEdge(k, edge);
         else addLoose(k, at);
       }
-    }));
+    })));
+    const current = FS.toolsets.find(t => t.id === toolset), options = offer(current, false);
+    // Blocks from other toolsets turn up when searching, or when nothing in this one fits the port.
+    const alone = !options.length;
+    const others = FS.toolsets.filter(t => t !== current).flatMap(t =>
+      offer({ ...t, groups: t.groups.map(([g, l]) => [g, l.filter(k => !current.types.includes(k))]) }, true));
+    if (alone) options.push(...others);
     if (s) {
       for (const n of doc.nodes) {
         if (!G.ports(n).some(p => G.fits(sp, p))) continue;
@@ -1030,6 +1038,8 @@
         }
       }
     }
+
+    if (!alone) options.push(...others);
 
     let shownItems = [], active = 0;
     const list = el('div', { class: 'scroll', role: 'listbox', id: 'add-list', 'aria-label': 'Blocks' });
@@ -1066,7 +1076,7 @@
     };
     const draw = () => {
       const q = input.value.trim().toLowerCase();
-      shownItems = options.filter(o => (o.label + ' ' + o.group).toLowerCase().includes(q));
+      shownItems = options.filter(o => (!o.other || q || alone) && (o.label + ' ' + o.group).toLowerCase().includes(q));
       const kids = [];
       let group = '';
       shownItems.forEach((o, i) => {
@@ -1128,10 +1138,13 @@
         }))))
       );
     } else {
-      const same = Object.entries(types).filter(([, o]) => o.shape === t.shape && !!o.outputs === !!t.outputs && !!o.terminal === !!t.terminal && (t.shape !== 'sub' || o.provides === t.provides));
+      const isAgent = t.provides === 'agent';
+      const set = FS.toolsets.find(s => s.id === toolset && s.types.includes(n.type)) || FS.toolsets.find(s => s.types.includes(n.type));
+      const same = set.types.map(k => [k, types[k]]).filter(([, o]) => o.shape === t.shape && o.slots === t.slots && !!o.outputs === !!t.outputs &&
+        !!o.terminal === !!t.terminal && (t.shape !== 'sub' || o.provides === t.provides));
       parts.push(el('label', {}, 'Name', el('input', { value: n.label, maxlength: 120, oninput: bind(n, 'label') })));
-      parts.push(el('label', {}, t.shape === 'agent' ? 'Role' : 'Detail', el('input', {
-        value: n.detail, maxlength: 200, placeholder: t.shape === 'agent' ? 'What is it responsible for?' : 'Optional', oninput: bind(n, 'detail')
+      parts.push(el('label', {}, isAgent ? 'Role' : 'Detail', el('input', {
+        value: n.detail, maxlength: 200, placeholder: isAgent ? 'What is it responsible for?' : 'Optional', oninput: bind(n, 'detail')
       })));
       if (same.length > 1) {
         const pick = el('select', {
@@ -1164,8 +1177,8 @@
             }
           }, 'Add output')) : null));
       }
-      parts.push(el('label', {}, t.shape === 'agent' ? 'Instructions' : 'Notes', el('textarea', {
-        value: n.notes || '', maxlength: 5000, placeholder: t.shape === 'agent' ? 'Prompt ideas, rules, handoff notes' : 'Anything worth remembering',
+      parts.push(el('label', {}, isAgent ? 'Instructions' : 'Notes', el('textarea', {
+        value: n.notes || '', maxlength: 5000, placeholder: isAgent ? 'Prompt ideas, rules, handoff notes' : 'Anything worth remembering',
         oninput: bind(n, 'notes')
       })));
     }
@@ -1180,7 +1193,7 @@
     if (only && !isNote(only)) {
       const ps = G.ports(only), outs = ps.filter(p => p.kind === 'main' && p.dir === 'out');
       const free = outs.find(p => !doc.edges.some(e => e.from === only.id && e.fromPort === p.id));
-      // An agent added while another is selected becomes its sub-agent.
+      // A card added while another is selected hangs below it.
       const slot = ps.find(q => q.side === 'bottom' && q.kind === types[type].provides);
       const p = slot || free || outs[0] || ps[0];
       if (G.link(only, p, G.make(type))) return addLinked(type, { node: only.id, port: p.id });
@@ -1189,51 +1202,76 @@
     addLoose(type, toWorld(a.x + a.w / 2, a.y + a.h / 2));
   }
 
+  let toolset = FS.toolsets[0].id;
+  try { toolset = (FS.toolsets.find(t => t.id === localStorage.getItem(TOOLSET_KEY)) || FS.toolsets[0]).id; } catch { /* storage is blocked */ }
+
+  /** Changes what the panel offers. Blocks already on the canvas are not affected. */
+  function useToolset(id) {
+    toolset = id;
+    store(TOOLSET_KEY, id);
+    $('#toolset').replaceChildren(...FS.toolsets.map(t => el('button', {
+      type: 'button', 'aria-pressed': String(t.id === id), 'data-toolset': t.id,
+      onclick: () => { useToolset(t.id); $(`#toolset [data-toolset="${t.id}"]`).focus(); }
+    }, t.name)));
+    buildPalette();
+  }
+  function matchToolset() {
+    const id = FS.toolsetOf(doc.nodes);
+    if (id && id !== toolset) useToolset(id);
+  }
+
   function buildPalette() {
-    let group = '';
-    for (const [type, t] of Object.entries(types)) {
-      if (t.group !== group) $('#palette').append(el('h2', {}, (group = t.group)));
-      const b = el('button', { type: 'button', hue: t.hue, icon: t.icon, title: t.name, 'aria-label': t.name }, el('span', {}, t.name));
-      let drag = null;
-      const drop = () => {
-        if (drag && drag.chip) drag.chip.remove();
-        nodeViews.forEach(v => v.el.classList.remove('target'));
-        stage.classList.remove('linking');
-        drag = null;
-      };
-      b.addEventListener('pointerdown', e => {
-        if (e.button) return;
-        settleMotion();
-        b.setPointerCapture(e.pointerId);
-        drag = { x: e.clientX, y: e.clientY, chip: null, target: null };
-      });
-      b.addEventListener('pointermove', e => {
-        if (!drag) return;
-        if (!drag.chip) {
-          if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
-          drag.chip = el('div', { class: 'drag-chip', hue: t.hue, icon: t.icon });
-          document.body.append(drag.chip);
-          stage.classList.add('linking');
-        }
-        drag.chip.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
-        // Dropping a model, tool or agent onto an agent plugs it straight in.
-        const over = nodeAt(e), slot = over && G.ports(over).find(p => p.side === 'bottom' && p.kind === t.provides);
-        drag.target = slot ? { node: over.id, port: slot.id } : null;
-        nodeViews.forEach((v, id) => v.el.classList.toggle('target', !!slot && id === over.id));
-      });
-      b.addEventListener('pointerup', e => {
-        if (!drag) return;
-        const { chip, target } = drag;
-        drop();
-        if (!chip) return quickAdd(type);
-        const hit = document.elementFromPoint(e.clientX, e.clientY);
-        if (target) addLinked(type, target);
-        else if (hit && stage.contains(hit)) addLoose(type, toWorld(e.clientX, e.clientY));
-      });
-      b.addEventListener('pointercancel', drop);
-      b.addEventListener('click', e => { if (e.detail === 0) quickAdd(type); });
-      $('#palette').append(b);
+    const blocks = $('#blocks');
+    blocks.replaceChildren();
+    blocks.scrollTop = 0;
+    for (const [group, list] of FS.toolsets.find(t => t.id === toolset).groups) {
+      blocks.append(el('h2', {}, group));
+      list.forEach(type => blocks.append(paletteButton(type)));
     }
+  }
+
+  function paletteButton(type) {
+    const t = types[type];
+    const b = el('button', { type: 'button', hue: t.hue, icon: t.icon, title: t.name, 'aria-label': t.name }, el('span', {}, t.name));
+    let drag = null;
+    const drop = () => {
+      if (drag && drag.chip) drag.chip.remove();
+      nodeViews.forEach(v => v.el.classList.remove('target'));
+      stage.classList.remove('linking');
+      drag = null;
+    };
+    b.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      settleMotion();
+      b.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, y: e.clientY, chip: null, target: null };
+    });
+    b.addEventListener('pointermove', e => {
+      if (!drag) return;
+      if (!drag.chip) {
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
+        drag.chip = el('div', { class: 'drag-chip', hue: t.hue, icon: t.icon });
+        document.body.append(drag.chip);
+        stage.classList.add('linking');
+      }
+      drag.chip.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+      // Dropping something onto a card that has a slot for it plugs it straight in.
+      const over = nodeAt(e), slot = over && G.ports(over).find(p => p.side === 'bottom' && p.kind === t.provides);
+      drag.target = slot ? { node: over.id, port: slot.id } : null;
+      nodeViews.forEach((v, id) => v.el.classList.toggle('target', !!slot && id === over.id));
+    });
+    b.addEventListener('pointerup', e => {
+      if (!drag) return;
+      const { chip, target } = drag;
+      drop();
+      if (!chip) return quickAdd(type);
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      if (target) addLinked(type, target);
+      else if (hit && stage.contains(hit)) addLoose(type, toWorld(e.clientX, e.clientY));
+    });
+    b.addEventListener('pointercancel', drop);
+    b.addEventListener('click', e => { if (e.detail === 0) quickAdd(type); });
+    return b;
   }
 
   // ---------------------------------------------------------------- flow preview
@@ -1442,7 +1480,10 @@
       if (edge) openAdd({ x: r.left, y: r.bottom + 8, edge });
     },
     templates: () => toggleMenu($('#templates'), () => [
-      ...FS.templates.map(t => el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); startOver(() => G.fromTemplate(t)); } }, t.name, el('small', {}, t.blurb)))
+      el('div', { class: 'scroll' }, ...[...FS.toolsets].sort((a, b) => (b.id === toolset) - (a.id === toolset)).flatMap(set => [
+        el('h2', {}, set.name),
+        ...FS.templates.filter(t => t.toolset === set.id).map(t => el('button', { type: 'button', class: 'two', onclick: () => { closePopup(); startOver(() => G.fromTemplate(t)); } }, t.name, el('small', {}, t.blurb)))
+      ]))
     ]),
     export: () => toggleMenu($('#export'), () => [
       menuItem('Save as file', 'download', saveFile),
@@ -1543,7 +1584,7 @@
 
   // ---------------------------------------------------------------- start
 
-  buildPalette();
+  useToolset(toolset);
   setThemeIcon();
   setRunButton();
   start();

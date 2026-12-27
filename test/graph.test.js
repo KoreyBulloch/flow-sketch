@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 require('../js/catalog.js');
 require('../js/graph.js');
-const { graph: G, templates } = globalThis.FlowSketch;
+const { graph: G, templates, types, toolsets, toolsetOf } = globalThis.FlowSketch;
 
 const from = (a, portId, b) => G.link(a, G.port(a, portId), b);
 
@@ -71,4 +71,20 @@ test('a sketch keeps its identity in files, and a copy gets its own', () => {
   assert.notEqual(copy.id, doc.id);
   assert.equal(copy.title, 'Supervisor team (copy)');
   assert.equal(G.copyOf(G.copyOf(copy)).title, 'Supervisor team (copy 3)');
+});
+
+test('topics nest and hold ideas the way agents hold tools', () => {
+  const [a, b, idea, model] = [G.make('topic'), G.make('topic'), G.make('idea'), G.make('model')];
+  assert.deepEqual(from(a, 'idea', b), { from: a.id, fromPort: 'idea', to: b.id, toPort: 'up' });
+  assert.deepEqual(from(idea, 'up', a), { from: a.id, fromPort: 'idea', to: idea.id, toPort: 'up' });
+  assert.equal(from(a, 'out', model), null);
+  assert.equal(G.canAdd([from(a, 'idea', b)], from(b, 'idea', a)), false);
+});
+
+test('every block can be reached from a toolset, and sketches pick the matching one', () => {
+  assert.deepEqual(Object.keys(types).filter(t => !toolsets.some(s => s.types.includes(t))), []);
+  for (const t of templates) assert.equal(toolsetOf(G.fromTemplate(t).nodes), t.toolset, t.name);
+  assert.equal(toolsetOf([]), null);
+  assert.equal(toolsetOf([G.make('note'), G.make('merge')]), null);
+  assert.equal(toolsetOf([G.make('agent'), G.make('topic')]), null);
 });

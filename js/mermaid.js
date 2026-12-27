@@ -3,13 +3,14 @@
   const FS = root.FlowSketch, G = FS.graph;
 
   const SHAPES = {
-    trigger: ['([', '])'], agent: ['[', ']'], sub: ['(', ')'], step: ['[', ']'], note: ['[', ']'],
-    memory: ['[(', ')]'], router: ['{', '}'], approval: ['{', '}'], output: ['([', '])']
+    trigger: ['([', '])'], card: ['[', ']'], sub: ['(', ')'], step: ['[', ']'], note: ['[', ']'],
+    memory: ['[(', ')]'], router: ['{', '}'], decision: ['{', '}'], document: ['[/', '/]'], approval: ['{', '}'], output: ['([', '])']
   };
   // Outlines only, so the diagram reads on both light and dark pages.
   const COLORS = {
     trigger: '#e0632f', agent: '#4d84ea', model: '#c25fa3', memory: '#b9831f',
-    tool: '#2a9b74', logic: '#7b8894', output: '#2496ab', note: '#b9831f'
+    tool: '#2a9b74', logic: '#7b8894', output: '#2496ab',
+    idea: '#b9831f', question: '#c25fa3', person: '#2a9b74', resource: '#2496ab', note: '#b9831f'
   };
   const RESERVED = new Set(['end', 'graph', 'flowchart', 'subgraph', 'direction', 'style', 'linkstyle', 'classdef', 'class', 'click', 'default', 'href', 'call', 'interpolate']);
 
