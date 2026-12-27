@@ -65,7 +65,7 @@ test('failed and blocked storage is reported instead of thrown', () => {
 
 test('a backup from an earlier version restores without overwriting newer work', () => {
   const { lib } = setup();
-  const backup = [{ id: 's1', ...sketch('Plan'), updated: 1000 }, { id: 's2', ...sketch('Ideas'), updated: 1000 }];
+  const backup = [{ ...sketch('Plan'), id: 's1', updated: 1000 }, { ...sketch('Ideas'), id: 's2', updated: 1000 }];
   assert.equal(lib.restore(backup).added, 2);
   assert.ok(lib.list().every(s => !s.disposable));
   assert.equal(lib.restore(backup).same, 2);

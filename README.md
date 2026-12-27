@@ -17,11 +17,12 @@ The `?` button lists the keyboard shortcuts.
 
 Each browser tab holds one sketch. It is kept in the browser's local storage as you work, so it is still there after a reload or restart. **New sketch**, templates and **Open file** replace it, and ask first if it has changes that are not in a file.
 
-Tabs never share a sketch, so they cannot overwrite each other. A new tab picks up an unsaved sketch whose tab was closed, if there is one; duplicating a tab copies its sketch.
+A sketch can only be open in one tab at a time, so two tabs cannot end up with different versions of it. Trying to, by duplicating a tab or opening the same file twice, offers a copy instead. To move blocks between sketches, copy and paste them from one tab to the other. A new tab picks up an unsaved sketch whose tab was closed, if there is one.
 
 Browser storage belongs to one browser on one machine, and clearing site data erases it. Use the **File** menu for anything worth keeping:
 
 - **Save as file / Open file**: the sketch as `.json`, exactly as it is on the canvas.
+- **Make a copy**: carry on in a separate sketch and leave the original as it was last saved.
 - **Copy as Mermaid**: the logic as Mermaid text in a Markdown code block. Positions, icons and notes on blocks are not included.
 - **Export PNG / SVG**: a picture in the current theme.
 

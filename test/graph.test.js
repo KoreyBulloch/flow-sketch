@@ -57,3 +57,18 @@ test('normalize round-trips a sketch and drops invalid content', () => {
   assert.equal(dirty.edges.length, 1);
   assert.throws(() => G.normalize({ hello: 1 }));
 });
+
+test('a sketch keeps its identity in files, and a copy gets its own', () => {
+  const doc = G.fromTemplate(templates[0]), file = JSON.parse(JSON.stringify(doc));
+  assert.equal(G.normalize(file).id, doc.id);
+
+  const { id, ...older } = file;
+  assert.equal(G.normalize(older).id, G.normalize({ ...older, title: 'Renamed' }).id);
+  assert.notEqual(G.normalize(older).id, G.normalize({ ...G.fromTemplate(templates[0]), id: undefined }).id);
+  assert.notEqual(G.normalize({ nodes: [], edges: [] }).id, G.normalize({ nodes: [], edges: [] }).id);
+
+  const copy = G.copyOf(doc);
+  assert.notEqual(copy.id, doc.id);
+  assert.equal(copy.title, 'Supervisor team (copy)');
+  assert.equal(G.copyOf(G.copyOf(copy)).title, 'Supervisor team (copy 3)');
+});

@@ -6,6 +6,22 @@
 
   const snap = v => Math.round(v / GRID) * GRID;
   const uid = p => p + Math.random().toString(36).slice(2, 9);
+  /** Identifies a sketch wherever it is opened. Files from before ids existed get one derived from their blocks. */
+  function sketchId(nodes = []) {
+    if (!nodes.length) return uid('f') + uid('');
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (const c of nodes.map(n => n.id).sort().join()) {
+      a = Math.imul(a ^ c.charCodeAt(0), 2654435761);
+      b = Math.imul(b ^ c.charCodeAt(0), 1597334677);
+    }
+    return 'f' + (a >>> 0).toString(36) + (b >>> 0).toString(36);
+  }
+  /** The same sketch as a new one, so that the two can go separate ways. */
+  function copyOf(doc) {
+    const m = /^(.*) \(copy(?: (\d+))?\)$/.exec(doc.title);
+    const title = m ? `${m[1]} (copy ${(+m[2] || 1) + 1})` : `${doc.title || 'Untitled sketch'} (copy)`;
+    return { ...doc, id: sketchId(), title };
+  }
   const shapeOf = n => types[n.type].shape;
 
   function size(n) {
@@ -292,7 +308,7 @@
   }
 
   function fromTemplate(t) {
-    const doc = { title: t.name, nodes: [], edges: [] }, map = {};
+    const doc = { id: sketchId(), title: t.name, nodes: [], edges: [] }, map = {};
     for (const [key, type, label, detail, outs] of t.nodes) {
       const n = make(type, { label, detail: detail || '' });
       if (outs) n.outputs = outs.map((l, i) => ({ id: 'o' + (i + 1), label: l }));
@@ -347,8 +363,9 @@
       const e = { id: uid('e'), label: str(r.label, 80), from: a.id, fromPort: pa.id, to: b.id, toPort: pb.id };
       if (canAdd(edges, e)) edges.push(e);
     }
-    return { title: str(raw.title, 120) || 'Untitled sketch', nodes, edges };
+    const id = /^f[a-z0-9]{6,40}$/.test(raw.id) ? raw.id : sketchId(nodes);
+    return { id, title: str(raw.title, 120) || 'Untitled sketch', nodes, edges };
   }
 
-  FS.graph = { snap, uid, size, footprint, bounds, overlaps, holds, ports, port, make, fits, link, canAdd, route, edgeShape, layout, fromTemplate, normalize };
+  FS.graph = { snap, uid, sketchId, copyOf, size, footprint, bounds, overlaps, holds, ports, port, make, fits, link, canAdd, route, edgeShape, layout, fromTemplate, normalize };
 })(globalThis);

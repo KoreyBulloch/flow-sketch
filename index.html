@@ -77,12 +77,8 @@
   <dialog id="ask" aria-labelledby="ask-title" aria-describedby="ask-text">
     <form method="dialog">
       <h2 id="ask-title"></h2>
-      <p id="ask-text">It will be replaced on the canvas. Undo can bring it back until you close or reload this tab.</p>
-      <div>
-        <button value="save" class="main">Save and continue</button>
-        <button value="discard">Don't save</button>
-        <button value="cancel">Cancel</button>
-      </div>
+      <p id="ask-text"></p>
+      <div id="ask-buttons"></div>
     </form>
   </dialog>
   <input type="file" id="file" accept=".json,application/json" hidden>

@@ -74,7 +74,7 @@
     settleMotion();
     stopRun();
     cursor += step;
-    const before = byId;
+    const before = byId, id = doc.id;
     doc = JSON.parse(history[cursor]);
     save();
     $('#title').value = doc.title;
@@ -82,6 +82,7 @@
     renderInspector(true);
     updateButtons();
     if (doc.nodes.length && !doc.nodes.some(n => before.has(n.id))) fit(false);
+    if (doc.id !== id) own();
   }
 
   /** Puts a stored sketch on the canvas when the page opens. */
@@ -99,6 +100,7 @@
     updateButtons();
     fit(false);
     warnSkipped(raw.nodes.length - doc.nodes.length);
+    return own();
   }
 
   /** Swaps in another sketch. The old one stays in the undo history until the tab closes or reloads. */
@@ -115,44 +117,87 @@
     commit();
     save();
     fit(false);
+    own();
+  }
+
+  /** Carries on as a copy, unsaved work included. Whatever was last saved to a file stays as it is there. */
+  function becomeCopy() {
+    commit();
+    const wasSafe = JSON.stringify(doc) === safe;
+    doc = G.copyOf(doc);
+    if (wasSafe) safe = JSON.stringify(doc);
+    $('#title').value = doc.title;
+    commit();
+    own();
+  }
+  function makeCopy() {
+    const original = nameOf(doc);
+    becomeCopy();
+    toast(`This is now a separate copy. ${original} is not affected.`);
+  }
+
+  const nameOf = d => `\u201c${d.title || 'Untitled sketch'}\u201d`;
+  const ask = $('#ask');
+  /** Shows a question and resolves to the value of the chosen button, or '' when dismissed. */
+  function choose(title, text, buttons) {
+    $('#ask-title').textContent = title;
+    $('#ask-text').textContent = text;
+    $('#ask-buttons').replaceChildren(...buttons.map(([value, label], i) => el('button', { value, class: i ? null : 'main' }, label)));
+    ask.returnValue = '';
+    ask.showModal();
+    return new Promise(done => ask.addEventListener('close', () => done(ask.returnValue), { once: true }));
   }
 
   /** Asks before work that exists nowhere else is replaced. */
-  const ask = $('#ask');
   async function mayReplace() {
     if (ask.open) return false;
     commit();
     if (lib.disposable({ ...doc, unsaved: JSON.stringify(doc) !== safe })) return true;
-    $('#ask-title').textContent = `Save \u201c${doc.title || 'Untitled sketch'}\u201d first?`;
-    ask.returnValue = '';
-    ask.showModal();
-    await new Promise(done => ask.addEventListener('close', done, { once: true }));
-    if (ask.returnValue === 'save') saveFile();
-    return ask.returnValue === 'save' || ask.returnValue === 'discard';
+    const choice = await choose(`Save ${nameOf(doc)} first?`,
+      'It will be replaced on the canvas. Undo can bring it back until you close or reload this tab.',
+      [['save', 'Save and continue'], ['discard', "Don't save"], ['', 'Cancel']]);
+    if (choice === 'save') saveFile();
+    return !!choice;
   }
   async function startOver(make) {
     if (await mayReplace()) replace(make());
   }
-  const blank = () => ({ title: 'Untitled sketch', nodes: [], edges: [] });
+  const blank = () => ({ id: G.sketchId(), title: 'Untitled sketch', nodes: [], edges: [] });
   function warnSkipped(n) {
     if (n > 0) toast(`${n} ${n === 1 ? 'block was' : 'blocks were'} left out because this version does not recognize ${n === 1 ? 'it' : 'them'}.`);
   }
 
   // ---------------------------------------------------------------- tabs
 
-  let release = () => {};
-  /** Reserves a sketch for this tab for as long as the tab lives. Resolves to false if another tab has it. */
-  function claim(id, patience) {
-    if (!navigator.locks) return Promise.resolve(true);
-    return new Promise(done => {
-      const options = patience ? { signal: AbortSignal.timeout(patience) } : { ifAvailable: true };
-      navigator.locks.request(lib.key(id), options, lock => {
-        if (!lock) return done(false);
-        release();
-        done(true);
-        return new Promise(free => { release = free; });
-      }).catch(err => done(err.name !== 'TimeoutError' && err.name !== 'AbortError'));
-    });
+  /** Holds one named lock for as long as the tab lives, or until it claims another. */
+  function holder() {
+    let held = '', wanted = '', release = () => {};
+    return function claim(name, signal) {
+      wanted = name;
+      if (!navigator.locks || held === name) return Promise.resolve(true);
+      return new Promise(done => {
+        navigator.locks.request(name, signal ? { signal } : { ifAvailable: true }, lock => {
+          if (!lock) return done(false);
+          if (wanted !== name) return done(true);
+          release();
+          held = name;
+          done(true);
+          return new Promise(free => { release = free; });
+        }).catch(err => done(err.name !== 'TimeoutError' && err.name !== 'AbortError'));
+      });
+    };
+  }
+  // One lock for this tab's place in storage, one for the sketch itself, which may also arrive from a file.
+  const claimSlot = holder(), claimSketch = holder();
+  const sketchLock = id => 'flow-sketch:open:' + id;
+
+  /** Marks the sketch on the canvas as open here. If another tab already has it, this one becomes a copy. */
+  async function own() {
+    const id = doc.id;
+    if (await claimSketch(sketchLock(id)) || doc.id !== id) return;
+    const original = nameOf(doc);
+    becomeCopy();
+    toast(`${original} is open in another tab, so this is now a separate copy.`);
   }
   async function openElsewhere() {
     try { return (await navigator.locks.query()).held.map(l => l.name); } catch { return null; }
@@ -173,23 +218,36 @@
     const recall = from => { try { return from().getItem(CURRENT_KEY); } catch { return null; } };
     const mine = recall(() => sessionStorage), last = recall(() => localStorage);
     lib.migrate();
-    let raw = mine && lib.read(mine), id = mine;
-    // After a reload the old page may need a moment to let go. A duplicated tab waits in vain, then gets a copy.
-    let found = !!raw && await claim(mine, 1500);
-    if (!raw) {
+    let raw = mine && lib.read(mine), id = mine, found = false;
+    if (raw) {
+      // After a reload the old page may need a moment to let go; otherwise the tab was duplicated.
+      found = await claimSlot(lib.key(mine), AbortSignal.timeout(400));
+      if (!found) {
+        const waiting = new AbortController();
+        claimSlot(lib.key(mine), waiting.signal).then(free => { if (free && ask.open) ask.close('here'); });
+        const choice = await choose(`${nameOf(raw)} is already open in another tab`,
+          'Switch to that tab to keep working on it, or start something separate here.',
+          [['copy', 'Make a copy'], ['new', 'New sketch']]);
+        waiting.abort();
+        found = choice === 'here';
+        raw = lib.read(mine) || raw;
+        if (choice === 'copy') raw = { ...G.copyOf(G.normalize(raw)), unsaved: false };
+        else if (!found) raw = { ...blank(), unsaved: false };
+      }
+    } else {
       for (id of [last, ...lib.list().filter(s => !s.disposable).map(s => s.id)]) {
         raw = id && lib.read(id);
-        found = !!raw && (raw.nodes.length > 0 || !lib.disposable(raw)) && await claim(id);
+        found = !!raw && (raw.nodes.length > 0 || !lib.disposable(raw)) && await claimSlot(lib.key(id));
         if (found) break;
         raw = null;
       }
     }
     if (!found) {
       id = G.uid('s');
-      await claim(id);
+      await claimSlot(lib.key(id));
       raw = raw || { ...G.fromTemplate(FS.templates[0]), unsaved: false };
     }
-    show(id, raw);
+    await show(id, raw);
     if (!found) save();
     const held = await openElsewhere() || [];
     lib.sweep([id, ...lib.list().map(s => s.id).filter(other => held.includes(lib.key(other)))]);
@@ -557,12 +615,19 @@
   }
   function insertCopy(json) {
     const part = G.normalize(JSON.parse(json)), map = new Map();
-    let shift = 32;
-    while (part.nodes.some(n => doc.nodes.some(o => o.x === n.x + shift && o.y === n.y + shift))) shift += 32;
+    const b = G.bounds(part.nodes), a = openArea(), p = toWorld(a.x, a.y);
+    const inView = G.overlaps(b, { ...p, w: a.w / view.k, h: a.h / view.k }, -40);
+    // Pasting next to the original keeps the offset small; from another tab it may be far out of view.
+    let dx = 32, dy = 32;
+    if (!inView) {
+      dx = G.snap(p.x + (a.w / view.k - b.w) / 2 - b.x);
+      dy = G.snap(p.y + (a.h / view.k - b.h) / 2 - b.y);
+    }
+    while (part.nodes.some(n => doc.nodes.some(o => o.x === n.x + dx && o.y === n.y + dy))) { dx += 32; dy += 32; }
     part.nodes.forEach(n => {
       const id = G.uid('n');
       map.set(n.id, id);
-      Object.assign(n, { id, x: n.x + shift, y: n.y + shift });
+      Object.assign(n, { id, x: n.x + dx, y: n.y + dy });
     });
     part.edges.forEach(e => Object.assign(e, { from: map.get(e.from), to: map.get(e.to) }));
     doc.nodes.push(...part.nodes);
@@ -1285,7 +1350,7 @@
     save();
   }
   async function openFile(file) {
-    if (!file) return;
+    if (!file || ask.open) return;
     let raw, next;
     try {
       raw = JSON.parse(await file.text());
@@ -1294,6 +1359,13 @@
       return toast(`Could not open ${file.name}. It is not a Flow Sketch file.`);
     }
     if (next) {
+      if (next.id !== doc.id && (await openElsewhere() || []).includes(sketchLock(next.id))) {
+        const choice = await choose(`${nameOf(next)} is already open in another tab`,
+          'Switch to that tab to keep working on it, or open a separate copy here.',
+          [['copy', 'Make a copy'], ['', 'Cancel']]);
+        if (!choice) return;
+        next = G.copyOf(next);
+      }
       if (!await mayReplace()) return;
       replace(next);
       return warnSkipped(raw.nodes.length - next.nodes.length);
@@ -1369,8 +1441,9 @@
     export: () => toggleMenu($('#export'), () => [
       menuItem('Save as file', 'download', saveFile),
       menuItem('Open file', 'folder', () => $('#file').click()),
+      menuItem('Make a copy', 'copy', makeCopy),
       el('hr'),
-      menuItem('Copy as Mermaid', 'copy', copyMermaid),
+      menuItem('Copy as Mermaid', 'code', copyMermaid),
       menuItem('Export PNG image', 'download', () => exportImage('png')),
       menuItem('Export SVG image', 'download', () => exportImage('svg'))
     ]),
@@ -1385,7 +1458,8 @@
       ['/', 'Find and add a block'],
       ['Enter', 'Rename the selected block'],
       ['Arrow keys', 'Nudge the selection'],
-      ['Ctrl + C, V, D', 'Copy, paste, duplicate'],
+      ['Ctrl + C, V', 'Copy and paste, also between tabs'],
+      ['Ctrl + D', 'Duplicate the selection'],
       ['Ctrl + Z', 'Undo (add Shift to redo)'],
       ['F, T, P', 'Fit, tidy up, preview flow']
     ].flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]))])
