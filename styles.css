@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
   --canvas: #ebeee4;
-  --grid-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' shape-rendering='crispEdges'%3E%3Cg stroke='%23e6eade'%3E%3Cline x1='50%25' x2='50%25' y1='0' y2='100%25'/%3E%3Cline x1='0' x2='100%25' y1='50%25' y2='50%25'/%3E%3C/g%3E%3Csvg x='50%25' y='50%25' overflow='visible'%3E%3Cpath d='M-2 0h4M0-2v4' stroke='%23dfe3d7'/%3E%3C/svg%3E%3C/svg%3E");
+  --grid-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Csvg x='50%25' y='50%25' overflow='visible'%3E%3Cpath shape-rendering='crispEdges' d='M-2 0h4M0-2v4' stroke='%23dadfd1'/%3E%3C/svg%3E%3C/svg%3E");
   --grain: var(--grain-light, none);
   --surface: #ffffff;
   --raised: #ffffff;
@@ -34,7 +34,7 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --canvas: #25282b;
-  --grid-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' shape-rendering='crispEdges'%3E%3Cg stroke='%23292d30'%3E%3Cline x1='50%25' x2='50%25' y1='0' y2='100%25'/%3E%3Cline x1='0' x2='100%25' y1='50%25' y2='50%25'/%3E%3C/g%3E%3Csvg x='50%25' y='50%25' overflow='visible'%3E%3Cpath d='M-2 0h4M0-2v4' stroke='%232e3336'/%3E%3C/svg%3E%3C/svg%3E");
+  --grid-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Csvg x='50%25' y='50%25' overflow='visible'%3E%3Cpath shape-rendering='crispEdges' d='M-2 0h4M0-2v4' stroke='%2332373b'/%3E%3C/svg%3E%3C/svg%3E");
   --grain: var(--grain-dark, none);
   --surface: #34383c;
   --raised: #2e3236;
