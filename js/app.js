@@ -316,9 +316,11 @@
 
   function applyView() {
     world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.k})`;
-    const g = 24 * view.k * (view.k < 0.45 ? 2 : 1);
-    stage.style.backgroundSize = `${g}px ${g}px`;
-    stage.style.backgroundPosition = `${view.x - g / 2}px ${view.y - g / 2}px`;
+    // Zoomed out, the marks thin out instead of crowding. The grain keeps its size but travels along.
+    let g = 32 * view.k;
+    while (g < 22) g *= 2;
+    stage.style.backgroundSize = `${g}px ${g}px, 256px 256px`;
+    stage.style.backgroundPosition = `${view.x - g / 2}px ${view.y - g / 2}px, ${Math.round(view.x)}px ${Math.round(view.y)}px`;
     $('#zoom-reset').textContent = Math.round(view.k * 100) + '%';
   }
   const toWorld = (x, y) => ({ x: (x - view.x) / view.k, y: (y - view.y) / view.k });
@@ -391,12 +393,15 @@
     for (const p of G.ports(n)) {
       const b = el('button', {
         type: 'button', tabindex: -1, 'data-port': p.id,
-        class: `port ${p.side} ${p.kind === 'main' ? 'main' : 'slot'}${p.label ? ' labelled' : ''}${wired.has(n.id + ':' + p.id) ? ' wired' : ''}`,
+        class: `port ${p.side} ${p.kind === 'main' ? 'main' : 'slot'}${p.dir === 'out' ? ' out' : ''}${wired.has(n.id + ':' + p.id) ? ' wired' : ''}`,
         style: `left:${p.x}px;top:${p.y}px${p.kind === 'main' ? '' : `;--tint:var(--${p.kind})`}`,
         'aria-label': `Connect ${n.label}` + (p.label ? `: ${p.label}` : p.id === 'up' ? ' to a parent' : p.dir === 'in' ? ' to a previous block' : ' to a next block')
       }, el('i', { class: 'dot' }));
       if (p.label) b.append(el('span', { class: 'port-label' }, p.label));
-      if (p.dir === 'out') b.append(el('i', { class: 'stem' }, el('b', { icon: 'plus' })));
+      if (p.dir === 'out') {
+        b.insertAdjacentHTML('beforeend', icon('plus'));
+        b.lastChild.classList.add('plus');
+      }
       parts.push(b);
     }
     e.replaceChildren(...parts);
@@ -1458,6 +1463,23 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), action ? 9000 : 4500);
   }
 
+  // ---------------------------------------------------------------- canvas texture
+
+  /**
+   * Draws a tile of fine sand: faint specks darker and lighter than the canvas, so its color stays the same overall.
+   * Drawn once as an image, because a live SVG noise filter would be recomputed while panning.
+   */
+  function makeGrain(name, dark, light) {
+    const size = devicePixelRatio > 1 ? 512 : 256;
+    const tile = el('canvas', { width: size, height: size }), ctx = tile.getContext('2d'), image = ctx.createImageData(size, size);
+    for (let i = 0; i < image.data.length; i += 4) {
+      const v = Math.random() - Math.random(), [r, g, b, strength] = v < 0 ? dark : light;
+      image.data.set([r, g, b, 255 * strength * v * v], i);
+    }
+    ctx.putImageData(image, 0, 0);
+    tile.toBlob(blob => { if (blob) document.documentElement.style.setProperty(name, `url("${URL.createObjectURL(blob)}")`); });
+  }
+
   // ---------------------------------------------------------------- toolbar and keyboard
 
   const centre = () => { const a = openArea(); return [a.x + a.w / 2, a.y + a.h / 2]; };
@@ -1588,6 +1610,8 @@
   // ---------------------------------------------------------------- start
 
   useToolset(toolset);
+  makeGrain('--grain-light', [84, 76, 48, 0.16], [255, 255, 255, 0.5]);
+  makeGrain('--grain-dark', [0, 0, 0, 0.4], [214, 224, 236, 0.13]);
   setThemeIcon();
   setRunButton();
   start();

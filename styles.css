@@ -1,16 +1,17 @@
 :root {
   color-scheme: light;
-  --canvas: #f2f3f1;
-  --dot: #cfd3cd;
+  --canvas: #ebeee4;
+  --grid-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Csvg x='50%25' y='50%25' overflow='visible'%3E%3Cpath shape-rendering='crispEdges' d='M-2.5 0h5M0-2.5v5' stroke='%23d8dccf'/%3E%3C/svg%3E%3C/svg%3E");
+  --grain: var(--grain-light, none);
   --surface: #ffffff;
   --raised: #ffffff;
-  --hover: #eceeea;
-  --line: #e0e3dd;
-  --line-strong: #c9cec5;
+  --hover: #e9ece2;
+  --line: #dce0d4;
+  --line-strong: #c3c9ba;
   --ink: #1d2320;
-  --muted: #5f6964;
-  --edge: #99a39d;
-  --port: #7f8a84;
+  --muted: #5a645c;
+  --edge: #7c877d;
+  --port: #76827a;
   --focus: #2f6bdb;
   --accent: #c2410c;
   --on-accent: #ffffff;
@@ -32,20 +33,21 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #171b1a;
-  --dot: #323937;
-  --surface: #252b29;
-  --raised: #212725;
-  --hover: #303735;
-  --line: #323a37;
-  --line-strong: #46504c;
-  --ink: #edf1ee;
-  --muted: #a3aea9;
-  --edge: #74807b;
-  --port: #8f9b96;
+  --canvas: #25282b;
+  --grid-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Csvg x='50%25' y='50%25' overflow='visible'%3E%3Cpath shape-rendering='crispEdges' d='M-2.5 0h5M0-2.5v5' stroke='%2334393d'/%3E%3C/svg%3E%3C/svg%3E");
+  --grain: var(--grain-dark, none);
+  --surface: #34383c;
+  --raised: #2e3236;
+  --hover: #3e4348;
+  --line: #40454a;
+  --line-strong: #5a6066;
+  --ink: #eff1f2;
+  --muted: #aeb5ba;
+  --edge: #8a9298;
+  --port: #a0a8ae;
   --focus: #7aa7ff;
   --accent: #ff8a5c;
-  --on-accent: #171b1a;
+  --on-accent: #1d1f21;
   --trigger: #ff8a5c;
   --agent: #7aa7ff;
   --model: #e88bcb;
@@ -84,8 +86,7 @@ svg.i {
   overflow: clip;
   touch-action: none;
   user-select: none; -webkit-user-select: none;
-  background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.6px);
-  background-size: 24px 24px;
+  background-image: var(--grid-mark), var(--grain);
 }
 #stage.pan-ready { cursor: grab; }
 #stage.panning, #stage.panning * { cursor: grabbing; }
@@ -205,32 +206,24 @@ svg.i {
 /* Ports */
 
 .port { position: absolute; width: 24px; height: 24px; margin: -12px; display: grid; place-items: center; cursor: crosshair; border-radius: 50%; }
+.port > .dot, .port > .plus { grid-area: 1 / 1; }
 .port .dot { width: 11px; height: 11px; border-radius: 50%; background: var(--port); transition: scale .15s, background .15s; }
 .port.left .dot { width: 6px; height: 18px; border-radius: 3px; }
 .port.slot .dot { width: 10px; height: 10px; border-radius: 2px; rotate: 45deg; background: var(--tint); }
 .port:hover .dot { scale: 1.4; }
 .port.main:hover .dot { background: var(--focus); }
 .port-label { position: absolute; font-size: 11px; line-height: 14px; font-weight: 500; color: var(--muted); white-space: nowrap; pointer-events: none; }
-.port.bottom .port-label { bottom: 21px; }
+.port.bottom .port-label { bottom: 22px; }
 .port.right .port-label {
   left: 22px; top: 4px; z-index: 1; max-width: 66px; padding: 1px 4px; border-radius: 5px;
   background: var(--canvas); overflow: hidden; text-overflow: ellipsis;
 }
 
-.stem { position: absolute; opacity: 0; pointer-events: none; transition: opacity .12s; background: var(--tint, var(--port)); }
-.port.right .stem { left: 18px; top: 11px; width: 32px; height: 2px; }
-.port.right.labelled .stem { width: 78px; }
-.port.bottom .stem { left: 11px; top: 18px; width: 2px; height: 22px; }
-.stem b {
-  position: absolute; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px;
-  background: var(--raised); border: 1.5px solid var(--tint, var(--port)); color: var(--ink);
-}
-.port.right .stem b { left: 32px; top: -10px; }
-.port.right.labelled .stem b { left: 78px; }
-.port.bottom .stem b { top: 22px; left: -10px; }
-.stem svg { width: 13px !important; height: 13px !important; stroke-width: 2.2; }
-.node:hover .port:not(.wired) .stem, .node.selected .port:not(.wired) .stem, .port:focus-visible .stem { opacity: 1; pointer-events: auto; }
-.linking .stem, .running .stem { opacity: 0 !important; pointer-events: none !important; }
+/* On the block in use, a dot that can still take something grows into a plus. */
+.port .plus { z-index: 1; width: 11px; height: 11px; stroke-width: 3.4; color: var(--surface); opacity: 0; transition: opacity .12s; pointer-events: none; }
+.node:is(:hover, .selected) .port.out:not(.wired) .dot, .port.out:is(:hover, :focus-visible) .dot { scale: 1.65; }
+.node:is(:hover, .selected) .port.out:not(.wired) .plus, .port.out:is(:hover, :focus-visible) .plus { opacity: 1; }
+.linking .port .plus, .running .port .plus { opacity: 0 !important; }
 
 .linking .node.no { opacity: .35; }
 .linking .node.target .body { border-color: var(--focus); box-shadow: 0 0 0 5px color-mix(in srgb, var(--focus) 28%, transparent), var(--shadow); }
